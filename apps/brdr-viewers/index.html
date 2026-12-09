@@ -101,7 +101,7 @@
   </head>
   <body>
     <main class="wrap">
-      <h1>BRDR demo-overzicht</h1>
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap"><h1>BRDR demo-overzicht</h1><a href="./business-home.html" style="display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border-radius:999px;background:#102d2e;color:#fff;text-decoration:none;font-size:12px;font-weight:800">Naar de business homepage <span aria-hidden="true">↗</span></a></div>
       <p class="intro">Verken hoe BRDR geometrieën uitlijnt op referentiedata, CRS-conversies controleert en geometrieën doorheen de tijd opvolgt.</p>
 
       <section class="section">
@@ -129,9 +129,19 @@
             <div class="viewer-description">Volgt geometrieën en BRDR-metadata doorheen historische versies van de ADPF-referentie.</div>
             <div class="viewer-open">Bekijk demo →</div>
           </a>
+          <a class="viewer-row" href="./line-lifecycle.html">
+            <div><div class="viewer-name">GeoLifecycleViewer — lijn</div><div class="viewer-context">Lijnen doorheen de tijd</div></div>
+            <div class="viewer-description">Dezelfde lifecycle-demo als GeoLifecycleViewer, met een lijngeometrie in plaats van een polygon.</div>
+            <div class="viewer-open">Bekijk demo &rarr;</div>
+          </a>
           <a class="viewer-row" href="./erfgoed-lifecycle.html">
             <div><div class="viewer-name">Erfgoed lifecyclemanagement</div><div class="viewer-context">Agentschap Onroerend Erfgoed</div></div>
             <div class="viewer-description">Laad een aanduidingsobject via URI en demonstreer hoe BRDR de erfgoedafbakening automatisch doorheen de tijd actualiseert.</div>
+            <div class="viewer-open">Bekijk demo &rarr;</div>
+          </a>
+          <a class="viewer-row" href="./bulk-dossiers.html">
+            <div><div class="viewer-name">Batchverwerking van dossiers</div><div class="viewer-context">GRB · bulk alignment · batchanalyse</div></div>
+            <div class="viewer-description">Analyseer veel dossiergeometrieën tegelijk via de BRDR-webservice, zie onmiddellijk welke afwijken en bekijk of accepteer de voorgestelde correctie.</div>
             <div class="viewer-open">Bekijk demo &rarr;</div>
           </a>
         </div>
@@ -208,6 +218,7 @@
         if (docs) docs.setAttribute("href", backendBase + "/docs");
       })();
     </script>
+    <script type="module" src="/src/versionBadge.ts"></script>
   </body>
 </html>
 

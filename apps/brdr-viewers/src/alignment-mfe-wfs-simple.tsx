@@ -1,3 +1,4 @@
+import "./versionBadge";
 import { mountAlignmentMfe } from "./alignmentMfeApp";
 import "./index.css";
 import "./App.css";

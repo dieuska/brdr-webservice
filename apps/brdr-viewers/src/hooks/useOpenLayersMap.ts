@@ -53,6 +53,14 @@ export function useOpenLayersMap(
   }, [crs, grbTypeLabels, includeReferenceLayer]);
 
   useEffect(() => {
+    if (!map || !crs) return;
+    const currentProjection = map.getView().getProjection().getCode();
+    if (currentProjection !== crs) {
+      map.setView(createDefaultView(crs, initialCenterLonLat));
+    }
+  }, [crs, initialCenterLonLat, map]);
+
+  useEffect(() => {
     if (!mapRef.current || !baseLayerVisibility) return;
     const map = mapRef.current;
     const baseLayers = map

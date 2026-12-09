@@ -56,8 +56,8 @@ npm run build
 
 ## Quick Start (Docker)
 ```bash
-docker build -f Dockerfile . -t brdr-aligner
-docker run --rm -p 80:80 --name brdr-aligner brdr-aligner
+./build.sh   # docker build with version build info (git commit + build date)
+docker run --rm -p 80:80 --name brdr-webservice brdr-webservice
 ```
 
 Docker image includes:
@@ -77,6 +77,26 @@ curl -X GET http://127.0.0.1:80/ -H "accept: application/json"
 
 ## Local API Docs
 - Swagger UI: http://127.0.0.1:80/docs
+
+## Versioning
+Webservice and viewers share one release version, kept in the root `VERSION` file
+([semantic versioning](https://semver.org/)). Each build also records its git commit
+(with a `-dirty` suffix for uncommitted changes) and build date.
+
+Where to see the version:
+- `GET /version`: release version, git commit, build date, brdr library version and Python version.
+- Every API response carries an `X-BRDR-Webservice-Version` header.
+- Swagger UI (`/docs`) shows the version in its title.
+- Every viewer page shows a small `vX.Y.Z` badge bottom-left. Hover it for frontend/API commit
+  and brdr version; click it to copy the full version info for a bug report. The badge turns
+  yellow with ⚠ when frontend and webservice come from different builds. In the browser console
+  the same info is available as `window.brdrVersion`. Embedded MFE's (iframes) only log it to the console.
+
+Making a release:
+1. Bump `VERSION` and run `npm version <x.y.z> --no-git-tag-version` in `apps/brdr-viewers`
+   (a test checks both stay equal).
+2. Commit, then tag: `git tag v<x.y.z>` and `git push --tags`.
+3. Build the image with `./build.sh` so the commit and build date are embedded.
 
 ## Commit/Deploy Checklist
 - Run frontend build: `npm run build` in `apps/brdr-viewers`.

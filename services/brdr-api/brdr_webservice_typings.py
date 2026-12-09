@@ -1,4 +1,4 @@
-from typing import Optional, Dict, Any, Union, Self, Literal
+from typing import Any, Literal, Optional, Self, Union
 
 from brdr.be.grb.enums import GRBType
 from brdr.enums import FullReferenceStrategy, OpenDomainStrategy, SnapStrategy
@@ -12,82 +12,12 @@ from geojson_pydantic import (
     Point,
     Polygon,
 )
-from pydantic import BaseModel, model_validator, field_validator
-
-
-
-class ReferenceSource(BaseModel):
-    source: str
-    version_date: str
-
-    model_config = {
-        "json_schema_extra": {
-            "examples": [{"source": "Adpf", "version_date": "2022-01-01"}]
-        }
-    }
-
-
-class ReferenceFeature(BaseModel):
-    full: bool
-    area: float
-    percentage: Optional[float]
-    version_date: str
-
-    model_config = {
-        "json_schema_extra": {
-            "examples": [
-                {
-                    "full": True,
-                    "area": 1344.81,
-                    "percentage": 100,
-                    "version_date": "2019-07-25",
-                }
-            ]
-        }
-    }
-
-
-class Metadata(BaseModel):
-    alignment_date: str
-    brdr_version: str
-    reference_source: ReferenceSource
-    full: bool
-    area: float
-    reference_features: Optional[Dict[Any, ReferenceFeature]]
-    reference_od: Optional[Dict[Any, float]]
-    last_version_date: Optional[str]
-
-    model_config = {
-        "json_schema_extra": {
-            "examples": [
-                {
-                    "alignment_date": "2025-02-13",
-                    "brdr_version": "0.8.1",
-                    "reference_source": {
-                        "source": "Adpf",
-                        "version_date": "2022-01-01",
-                    },
-                    "full": True,
-                    "area": 1344.81,
-                    "reference_features": {
-                        "24126B0031/00N005": {
-                            "full": True,
-                            "area": 1344.81,
-                            "percentage": 100,
-                            "version_date": "2019-07-25",
-                        }
-                    },
-                    "reference_od": None,
-                    "last_version_date": "2019-07-25",
-                }
-            ]
-        }
-    }
+from pydantic import BaseModel, Field, field_validator, model_validator
 
 
 class RequestProperties(BaseModel):
-    metadata: Optional[Dict[str, Any]] = None
-    brdr_metadata: Optional[Dict[str, Any]] = None
+    metadata: Optional[dict[str, Any]] = None
+    brdr_metadata: Optional[dict[str, Any]] = None
     actuation: Optional[str] = None
     observations: Optional[list[Any]] = None
     reference_version: Optional[str] = None
@@ -271,7 +201,7 @@ class RequestParams(BaseModel):
             "examples": [
                 {
                     "crs": "EPSG:31370",
-                    "grb_type": "Administratieve percelen",
+                    "grb_type": "ADP",
                     "full_reference_strategy": "prefer_full_reference",
                     "od_strategy": "SNAP_ALL_SIDE",
                     "snap_strategy": "PREFER_VERTICES",
@@ -352,46 +282,13 @@ class RequestBody(BaseModel):
                     },
                     "params": {
                         "crs": "EPSG:31370",
-                        "grb_type": "Administratieve percelen",
+                        "grb_type": "ADP",
                         "full_reference_strategy": "prefer_full_reference",
                     },
                 }
             ]
         }
     }
-
-
-class ResponseProperties(BaseModel):
-    brdr_metadata: str
-    brdr_evaluation: str
-    brdr_full_base: Optional[bool]
-    brdr_full_actual: bool
-    brdr_od_alike: Optional[bool]
-    brdr_equal_reference_features: Optional[bool]
-    brdr_diff_percentage: Optional[float]
-    brdr_diff_area: Optional[float]
-    brdr_prediction_count: int
-    brdr_prediction_score: float
-    brdr_id: Optional[Any]
-    brdr_nr_calculations: int
-    brdr_relevant_distance: float
-    brdr_remark: Optional[list]
-    brdr_area: float
-    brdr_perimeter: float
-    brdr_shape_index: float
-
-
-class ResponseFeatureModel(Feature[GeometryModel, ResponseProperties]):
-    pass
-
-
-class ResponseBody(BaseModel):
-    result: FeatureCollection[ResponseFeatureModel]
-    result_diff: FeatureCollection[ResponseFeatureModel]
-    result_diff_plus: FeatureCollection[ResponseFeatureModel]
-    result_diff_min: FeatureCollection[ResponseFeatureModel]
-    result_relevant_intersection: FeatureCollection[ResponseFeatureModel]
-    result_relevant_diff: FeatureCollection[ResponseFeatureModel]
 
 
 ViewerGeometry = GeometryModel
@@ -404,13 +301,25 @@ class ViewerStep(BaseModel):
 
 
 class ViewerResponse(BaseModel):
-    series: Dict[str, ViewerStep]
-    diffs: Dict[str, float]
+    series: dict[str, ViewerStep]
+    diffs: dict[str, float]
     diff_metric: Literal["area", "length", "count"]
-    predictions: Dict[str, bool]
-    prediction_scores: Dict[str, float]
-    evaluations: Optional[Dict[str, Optional[str]]] = None
-    metadata: Optional[Dict[str, Any]] = None
+    predictions: dict[str, bool]
+    prediction_scores: dict[str, float]
+    evaluations: Optional[dict[str, Optional[str]]] = None
+    metadata: Optional[dict[str, Any]] = None
+
+
+class BulkViewerSummary(BaseModel):
+    total: int
+    processed: int
+    errors: int
+
+
+class BulkViewerResponse(BaseModel):
+    results: dict[str, ViewerResponse]
+    errors: dict[str, str] = Field(default_factory=dict)
+    summary: BulkViewerSummary
 
 
 class AdpfCollectionSummary(BaseModel):
@@ -422,3 +331,12 @@ class AdpfCollectionSummary(BaseModel):
 
 class AdpfCollectionsResponse(BaseModel):
     collections: list[AdpfCollectionSummary]
+
+
+class VersionResponse(BaseModel):
+    service: str
+    version: str
+    git_commit: str
+    build_date: str
+    brdr_version: str
+    python_version: str

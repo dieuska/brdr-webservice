@@ -25,6 +25,7 @@ export interface MapGeometryItem {
   id: string;
   geometry: Geometry;
   label?: string;
+  status?: "pending" | "processing" | "unchanged" | "auto_aligned" | "review" | "not_processed" | "corrected" | "error";
 }
 
 interface Props {
@@ -44,6 +45,7 @@ interface Props {
   selectionEnabled?: boolean;
   onSelectGeometryById?: (id: string) => void;
   fitRequestToken?: number;
+  fitContextRequestToken?: number;
   drawRequestToken?: number;
   drawGeometryType?: DrawGeometryType;
   allowGeometryEditing?: boolean;
@@ -54,6 +56,7 @@ interface Props {
   layerVisibility?: MapLayerVisibility;
   measureEnabled?: boolean;
   diffLayersOnTop?: boolean;
+  crsLabel?: string;
 }
 
 const INPUT_LAYER_KEY = "brdr-input";
@@ -88,6 +91,7 @@ export default function MapView({
   selectionEnabled = false,
   onSelectGeometryById,
   fitRequestToken,
+  fitContextRequestToken,
   drawRequestToken = 0,
   drawGeometryType = "Polygon",
   allowGeometryEditing = true,
@@ -98,6 +102,7 @@ export default function MapView({
   layerVisibility,
   measureEnabled = false,
   diffLayersOnTop = false,
+  crsLabel,
 }: Props) {
   assertSupportedCrs(crs);
   const divRef = useRef<HTMLDivElement>(null);
@@ -188,20 +193,32 @@ export default function MapView({
       source: new VectorSource(),
       style: (feature) => {
         const isSelected = Boolean(feature.get("isSelected"));
+        const status = feature.get("geometryStatus") as MapGeometryItem["status"] | undefined;
+        const statusColor = status === "unchanged" ? "rgba(5,150,105,0.95)" : status === "auto_aligned" ? "rgba(37,99,235,0.95)" : status === "review" ? "rgba(217,119,6,0.95)" : status === "not_processed" ? "rgba(185,28,28,0.95)" : status === "corrected" ? "rgba(124,58,237,0.95)" : status === "error" ? "rgba(127,29,29,0.95)" : "rgba(100,116,139,0.9)";
         return new Style({
           stroke: new Stroke({
-            color: isSelected ? "rgba(202,138,4,0.95)" : "rgba(30,64,175,0.9)",
+            color: isSelected ? "rgba(202,138,4,0.95)" : statusColor,
             width: isSelected ? 3 : 2.2,
           }),
           fill: new Fill({
             color: isSelected
               ? "rgba(250,204,21,0.26)"
-              : "rgba(59,130,246,0.2)",
+              : status === "unchanged"
+                ? "rgba(16,185,129,0.18)"
+              : status === "auto_aligned"
+                ? "rgba(59,130,246,0.18)"
+              : status === "corrected"
+                ? "rgba(124,58,237,0.2)"
+              : status === "review"
+                  ? "rgba(245,158,11,0.22)"
+                : status === "not_processed"
+                  ? "rgba(239,68,68,0.2)"
+                  : "rgba(59,130,246,0.2)",
           }),
           image: new CircleStyle({
             radius: isSelected ? 8 : 6,
             fill: new Fill({
-              color: isSelected ? "rgba(250,204,21,0.95)" : "rgba(37,99,235,0.9)",
+              color: isSelected ? "rgba(250,204,21,0.95)" : statusColor,
             }),
             stroke: new Stroke({ color: "#ffffff", width: 1.2 }),
           }),
@@ -344,11 +361,19 @@ export default function MapView({
       ) as Feature<OlGeometry>;
       feature.set("geometryId", item.id);
       feature.set("geometryLabel", item.label ?? "");
+      feature.set("geometryStatus", item.status);
       feature.set("isSelected", item.id === selectedGeometryId);
       contextSource.addFeature(feature);
     });
     contextLayerRef.current.changed();
   }, [contextGeometries, crs, format, selectedGeometryId]);
+
+  useEffect(() => {
+    if (!map || !contextLayerRef.current || fitContextRequestToken === undefined) return;
+    const extent = contextLayerRef.current.getSource()?.getExtent();
+    if (!extent || !extent.every(Number.isFinite)) return;
+    map.getView().fit(extent, { padding: [70, 70, 70, 70], maxZoom: 17 });
+  }, [fitContextRequestToken, map]);
 
   useEffect(() => {
     if (!map) return;
@@ -442,6 +467,7 @@ export default function MapView({
   return (
     <div className="map-container-wrapper">
       <div ref={divRef} className="map-container" />
+      {crsLabel && <div className="bulk-map-crs-badge" title="CRS van de kaart en BRDR-request">{crsLabel}</div>}
       {loading && (
         <div className="map-loading-overlay" role="status" aria-live="polite">
           Bezig met herberekenen...

@@ -1,13 +1,12 @@
 import requestBody from "../data/request_body.json";
+import { API_BASE_URL } from "./apiBaseUrl";
 import type {
   AdpfCollectionSummary,
   BrdrRequestBody,
   BrdrResponse,
+  BrdrBulkResponse,
 } from "../types/brdr";
 
-const API_BASE_URL =
-  import.meta.env.VITE_BRDR_API_BASE_URL ??
-  (window.location.port === "5173" ? "http://127.0.0.1:80" : window.location.origin);
 
 export function getDefaultRequestBody(): BrdrRequestBody {
   return requestBody as BrdrRequestBody;
@@ -163,6 +162,39 @@ export async function fetchBrdrResponse(
 
   const responseData = (await response.json()) as BrdrResponse;
   return responseData;
+}
+
+export async function fetchBrdrBulkResponse(
+  payload: BrdrRequestBody,
+  options: FetchBrdrOptions = {}
+): Promise<BrdrBulkResponse> {
+  const sanitizedPayload = forceGrbReference(payload);
+  const params = new URLSearchParams();
+  if (options.includeMetadata) {
+    params.set("include_metadata", "true");
+  }
+  const query = params.toString() ? `?${params.toString()}` : "";
+  const response = await fetch(`${API_BASE_URL}/aligner/bulk${query}`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      Accept: "application/json",
+    },
+    body: JSON.stringify(sanitizedPayload),
+  });
+
+  if (!response.ok) {
+    let detail = `${response.status} ${response.statusText}`;
+    try {
+      const errorBody = await response.json();
+      detail = errorBody?.detail ? formatErrorDetail(errorBody.detail) : formatErrorDetail(errorBody);
+    } catch {
+      // Keep default message when response body is not JSON.
+    }
+    throw new Error(`Failed to fetch BRDR bulk response: ${detail}`);
+  }
+
+  return (await response.json()) as BrdrBulkResponse;
 }
 
 export async function fetchAdpfCollections(): Promise<AdpfCollectionSummary[]> {

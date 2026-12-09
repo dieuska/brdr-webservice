@@ -52,6 +52,16 @@ export interface BrdrResponse {
   metadata?: Record<string, unknown>;
 }
 
+export interface BrdrBulkResponse {
+  results: Record<string, BrdrResponse>;
+  errors: Record<string, string>;
+  summary: {
+    total: number;
+    processed: number;
+    errors: number;
+  };
+}
+
 export interface BrdrFeature {
   type: "Feature";
   id: string;
