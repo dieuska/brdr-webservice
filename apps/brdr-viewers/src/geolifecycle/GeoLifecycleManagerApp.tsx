@@ -8,6 +8,7 @@ import { GeoLifecycleMap } from "./GeoLifecycleMap";
 import { createDefaultView } from "../components/map/view";
 import type { AdpfCollectionSummary, BrdrRequestBody, BrdrResponse, Geometry } from "../types/brdr";
 import "./GeoLifecycleManager.css";
+import { evaluationLabel } from "../utils/evaluationLabel";
 
 const ADPF_REFERENCE_URL =
   "https://geo.api.vlaanderen.be/Adpf/ogc/features/v1";
@@ -821,6 +822,8 @@ export interface GeoLifecycleManagerOptions {
   geometryType?: "Polygon" | "LineString";
   showReferenceLayer?: boolean;
   showGrbBackground?: boolean;
+  /** Hide the "← Demo-overzicht" link when the host page already shows one. */
+  showHomeLink?: boolean;
 }
 
 export default function GeoLifecycleManagerApp({
@@ -834,6 +837,7 @@ export default function GeoLifecycleManagerApp({
   geometryType = "Polygon",
   showReferenceLayer: configuredShowReferenceLayer = true,
   showGrbBackground: configuredShowGrbBackground = false,
+  showHomeLink = true,
 }: GeoLifecycleManagerOptions = {}) {
   const geometryNoun = geometryType === "LineString" ? "lijn" : "polygon";
   const geometryNounPlural = geometryType === "LineString" ? "lijnen" : "polygonen";
@@ -1441,7 +1445,7 @@ export default function GeoLifecycleManagerApp({
     <div className="lifecycle-app">
       <section className="lifecycle-hero">
         <div className="lifecycle-hero-copy">
-          <a className="viewer-home-link" href={import.meta.env.BASE_URL}>← Demo-overzicht</a>
+          {showHomeLink && <a className="viewer-home-link" href={import.meta.env.BASE_URL}>← Demo-overzicht</a>}
           <p className="lifecycle-eyebrow">{demoEyebrow}</p>
           <h1>{demoName}</h1>
           <p className="lifecycle-intro">
@@ -1485,7 +1489,7 @@ export default function GeoLifecycleManagerApp({
 
       <section className="lifecycle-compact-header" aria-label="Lifecycle-overzicht">
         <div className="lifecycle-compact-title">
-          <a className="viewer-home-link" href={import.meta.env.BASE_URL}>← Demo-overzicht</a>
+          {showHomeLink && <a className="viewer-home-link" href={import.meta.env.BASE_URL}>← Demo-overzicht</a>}
           <strong>{demoName}</strong>
           <span>{compactSubtitle}</span>
         </div>
@@ -1555,9 +1559,11 @@ export default function GeoLifecycleManagerApp({
               </button>
             </div>
             <p className="lifecycle-help">
-              Werk in EPSG:31370. Teken een {geometryNoun} op de kaart of kies een start{geometryNoun}.
+              Werk in EPSG:31370. {showPresetControls
+                ? `Teken een ${geometryNoun} op de kaart of kies een start${geometryNoun}.`
+                : `Teken een ${geometryNoun} op de kaart om de lifecycle te starten.`}
             </p>
-            {showPresetControls && <div className="lifecycle-preset-row" role="group" aria-label="Kies een startpolygon">
+            {showPresetControls && <div className="lifecycle-preset-row" role="group" aria-label={`Kies een start${geometryNoun}`}>
               {DRAFT_PRESETS.map((preset) => (
                 <button
                   key={preset.id}
@@ -1935,7 +1941,7 @@ export default function GeoLifecycleManagerApp({
                       }
                     >
                       <strong>{item.stepKey} m</strong>
-                      <span>Beoordeling: {item.evaluation ?? "onbekend"}</span>
+                      <span title={item.evaluation ?? undefined}>{evaluationLabel(item.evaluation)}</span>
                       <span>Waarschijnlijkheid: {item.predictionScore.toFixed(2)}</span>
                       <span>
                         Afwijking:{" "}
@@ -1982,7 +1988,7 @@ export default function GeoLifecycleManagerApp({
                 </div>
                 <div>
                   <dt>Evaluate status</dt>
-                  <dd>{activeStage.evaluation ?? "onbekend"}</dd>
+                  <dd title={activeStage.evaluation ?? undefined}>{evaluationLabel(activeStage.evaluation)}</dd>
                 </div>
                 <div>
                   <dt>Prediction score</dt>

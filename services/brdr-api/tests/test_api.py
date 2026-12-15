@@ -469,20 +469,34 @@ class ApiTests(unittest.TestCase):
             RequestParams.model_validate(example)
         RequestBody.model_validate(self.client.get("/aligner").json()["example_body"])
 
-    def test_aligner_endpoint_handles_empty_geometry_collection_diffs(self):
-        # brdr >= 0.18 returns empty diffs as an empty GeometryCollection.
-        payload = make_actualiser_result()
-        empty_collection = {"type": "GeometryCollection", "geometries": []}
-        for key in ("result_diff_min", "result_diff_plus"):
-            for feature in payload[key]["features"]:
-                feature["geometry"] = dict(empty_collection)
-        request_body = make_request_body([make_feature("feat-1")])
-        with patch("brdr_webservice.calculate_alignment_geojson", return_value=payload):
-            response = self.client.post("/aligner", json=request_body)
-        self.assertEqual(response.status_code, 200)
-        for step in response.json()["series"].values():
-            self.assertEqual(step["result_diff_min"]["type"], "Polygon")
-            self.assertEqual(step["result_diff_plus"]["type"], "Polygon")
+    def test_aligner_endpoint_handles_empty_diff_geometries(self):
+        # brdr returns empty diffs as empty geometries of various types.
+        empty_geometries = [
+            {"type": "GeometryCollection", "geometries": []},
+            {"type": "Polygon", "coordinates": []},
+            {"type": "LineString", "coordinates": []},
+            {"type": "Point", "coordinates": []},
+        ]
+        cases = [
+            (make_actualiser_result, make_feature, "Polygon"),
+            (make_actualiser_result_lines, make_line_feature, "LineString"),
+        ]
+        for make_payload, make_input, expected_type in cases:
+            for empty in empty_geometries:
+                with self.subTest(input=expected_type, empty=empty["type"]):
+                    payload = make_payload()
+                    for key in ("result_diff_min", "result_diff_plus"):
+                        for feature in payload[key]["features"]:
+                            feature["geometry"] = dict(empty)
+                    request_body = make_request_body([make_input("feat-1")])
+                    with patch(
+                        "brdr_webservice.calculate_alignment_geojson", return_value=payload
+                    ):
+                        response = self.client.post("/aligner", json=request_body)
+                    self.assertEqual(response.status_code, 200)
+                    for step in response.json()["series"].values():
+                        self.assertEqual(step["result_diff_min"]["type"], expected_type)
+                        self.assertEqual(step["result_diff_plus"]["type"], expected_type)
 
     def test_aligner_endpoint_optionally_returns_metadata(self):
         payload = make_actualiser_result()

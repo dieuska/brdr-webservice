@@ -1628,3 +1628,64 @@
     height: 440px;
   }
 }
+
+/* Tablet & mobile (single column): every panel follows its content height and the
+   page scrolls as a whole. Only the map surfaces keep a fixed height (set above),
+   so opening a section pushes the next panel down instead of overlapping it. */
+@media (max-width: 1100px) {
+  .lifecycle-app {
+    height: auto;
+    min-height: 100%;
+    overflow: visible;
+  }
+
+  .lifecycle-layout {
+    grid-template-rows: none;
+    grid-auto-rows: auto;
+    overflow: visible;
+  }
+
+  .lifecycle-layout > * {
+    min-height: auto;
+  }
+
+  .lifecycle-source-panel,
+  .lifecycle-management-panel,
+  .lifecycle-management-map {
+    height: auto;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .lifecycle-source-panel,
+  .lifecycle-management-map {
+    grid-template-rows: auto auto auto;
+  }
+
+  .lifecycle-management-panel {
+    grid-template-rows: auto auto;
+  }
+
+  .lifecycle-source-panel .lifecycle-map-split,
+  .lifecycle-management-map .lifecycle-map-split {
+    height: auto;
+  }
+}
+
+/* Step headers keep title and collapse toggle on one row, also on small screens. */
+@media (max-width: 700px) {
+  .lifecycle-step-card .lifecycle-card-header {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+  }
+}
+
+@media (pointer: coarse) {
+  .lifecycle-step-toggle {
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+  }
+}

@@ -26,7 +26,7 @@ ENV BRDR_GIT_COMMIT=$BRDR_GIT_COMMIT \
 
 WORKDIR /app
 RUN python -m pip install --upgrade pip
-RUN python -m pip install fastapi uvicorn brdr==0.18.0 shapely pydantic geojson_pydantic
+RUN python -m pip install fastapi uvicorn brdr==0.19.0 shapely pydantic geojson_pydantic
 
 COPY services/brdr-api/brdr_webservice.py brdr_webservice.py
 COPY services/brdr-api/brdr_webservice_typings.py brdr_webservice_typings.py

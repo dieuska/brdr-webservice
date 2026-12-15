@@ -117,12 +117,11 @@ def _format_distance_key(value: Any) -> str:
 def _normalize_empty_geometry(
     geometry: Optional[dict[str, Any]],
 ) -> Optional[dict[str, Any]]:
-    # brdr >= 0.18 returns empty results as an empty GeometryCollection, which the
-    # viewer response model does not accept; treat it as a missing geometry.
-    if (
-        isinstance(geometry, dict)
-        and geometry.get("type") == "GeometryCollection"
-        and not geometry.get("geometries")
+    # brdr returns empty results as empty geometries, e.g. an empty GeometryCollection
+    # or {"type": "LineString", "coordinates": []}. The viewer response model rejects
+    # those, so treat them as missing (callers then fall back to a degenerate geometry).
+    if isinstance(geometry, dict) and not (
+        geometry.get("coordinates") or geometry.get("geometries")
     ):
         return None
     return geometry

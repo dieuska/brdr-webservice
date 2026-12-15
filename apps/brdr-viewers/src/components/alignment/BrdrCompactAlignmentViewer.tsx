@@ -237,7 +237,7 @@ export function BrdrCompactAlignmentViewer({
         <div className="workflow-step-card workflow-step-card-recalculate">
           <div className="workflow-step-title">Snelle BRDR alignering</div>
           <p className="workflow-step-help">
-            Herbereken en klik daarna meteen op een voorstel in de lijst rechts.
+            Herbereken en klik daarna meteen op een voorstel in de lijst met predicties.
           </p>
           <div className="primary-setting">
             {!isWfsReference ? (

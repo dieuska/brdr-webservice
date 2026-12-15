@@ -21,14 +21,43 @@ import {
 } from "./geometryImport";
 import type { MapGeometryItem } from "../map/MapView";
 
-const DRAW_TYPE_OPTIONS: Array<{
-  value: DrawGeometryType;
-  label: string;
-  icon: string;
-}> = [
-  { value: "Point", label: "Punt", icon: "." },
-  { value: "LineString", label: "Lijn", icon: "/" },
-  { value: "Polygon", label: "Polygoon", icon: "[]" },
+function DrawTypeIcon({ type }: { type: DrawGeometryType }) {
+  const common = {
+    width: 18,
+    height: 18,
+    viewBox: "0 0 18 18",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    "aria-hidden": true,
+  };
+  if (type === "Point") {
+    return (
+      <svg {...common}>
+        <circle cx="9" cy="9" r="3.2" fill="currentColor" />
+      </svg>
+    );
+  }
+  if (type === "LineString") {
+    return (
+      <svg {...common}>
+        <path d="M2.5 13.5 7 6.5l4 4 4.5-7" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <path d="M3 6.5 9 2.5l6 4-2 8.5H5z" />
+    </svg>
+  );
+}
+
+const DRAW_TYPE_OPTIONS: Array<{ value: DrawGeometryType; label: string }> = [
+  { value: "Point", label: "Punt" },
+  { value: "LineString", label: "Lijn" },
+  { value: "Polygon", label: "Polygoon" },
 ];
 
 export interface DemoGeometryItem {
@@ -203,9 +232,8 @@ export function DemoMapViewer({
           uitwisselen. Vanuit deze host kun je de BRDR-MFE openen om een geometrie te herberekenen,
           aan te passen of terug te zetten.
         </p>
-        <div className="demo-map-intro-meta">
+        <div className="demo-map-intro-meta" role="status">
           <span>{workflowHint}</span>
-          <span>{selectionSummary}</span>
         </div>
       </div>
 
@@ -217,7 +245,7 @@ export function DemoMapViewer({
               <span>{selectionSummary}</span>
             </div>
 
-            <div className="draw-type-picker" aria-label="Tekentype">
+            <div className="draw-type-picker" role="group" aria-label="Tekentype">
               {DRAW_TYPE_OPTIONS.map((option) => (
                 <button
                   key={option.value}
@@ -231,9 +259,7 @@ export function DemoMapViewer({
                   }}
                   title={option.label}
                 >
-                  <span className="draw-type-icon" aria-hidden="true">
-                    {option.icon}
-                  </span>
+                  <DrawTypeIcon type={option.value} />
                   <span>{option.label}</span>
                 </button>
               ))}

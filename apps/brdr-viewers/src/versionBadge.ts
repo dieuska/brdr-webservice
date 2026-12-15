@@ -57,9 +57,6 @@ function renderBadge(backend: BackendVersionInfo | null) {
     (backend ? `Webservice build: ${backend.build_date}\n` : "") +
     "Klik om de versie-info te kopiëren (voor een bugmelding).";
   Object.assign(badge.style, {
-    position: "fixed",
-    left: "8px",
-    bottom: "8px",
     zIndex: "2147483000",
     padding: "2px 8px",
     font: "11px/1.6 system-ui, sans-serif",
@@ -80,6 +77,19 @@ function renderBadge(backend: BackendVersionInfo | null) {
       console.info(text);
     }
   });
+
+  // Fixed in the corner on desktop; on small screens (where pages scroll) it sits at
+  // the end of the page so it never covers buttons.
+  const narrow = window.matchMedia("(max-width: 900px)");
+  const place = () =>
+    Object.assign(
+      badge.style,
+      narrow.matches
+        ? { position: "static", display: "block", margin: "16px auto 12px", left: "", bottom: "" }
+        : { position: "fixed", display: "", margin: "0", left: "8px", bottom: "8px" }
+    );
+  place();
+  narrow.addEventListener("change", place);
 
   document.body.appendChild(badge);
 }

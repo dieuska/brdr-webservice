@@ -9,9 +9,9 @@ import type { Geometry } from "./types/brdr";
 const DEFAULT_LINE: Geometry = {
   type: "LineString",
   coordinates: [
-    [173108.6, 172313.7],
+    [173103.5, 172312.2],
     [173113.8, 172316.2],
-    [173118.6, 172318.0],
+    [173123.6, 172320.0],
   ],
 };
 
@@ -26,8 +26,8 @@ function LineLifecyclePage() {
     <GeoLifecycleManagerApp
       demoName="GeoLifecycleManager — lijn"
       demoEyebrow="GeoLifecycleManager"
-      compactSubtitle="Lijnlevensloop"
-      demoIntro="Start met één lijn en volg hoe BRDR die geometrie doorheen opeenvolgende AdpF-versies beheert."
+      compactSubtitle="Lijn doorheen de tijd"
+      demoIntro="Volg hoe BRDR een lijn door opeenvolgende AdpF-versies beheert. Vergelijk per versie de lijn met de perceelsreferentie en bekijk welke CAPAKEYs geraakt worden."
       initialGeometry={DEFAULT_LINE}
       initialGeometryLabel="Standaardlijn"
       geometryType="LineString"

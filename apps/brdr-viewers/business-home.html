@@ -22,6 +22,8 @@
       .button-primary:hover, .nav-cta:hover { transform:translateY(-1px); background:#1d4e50; }
       .button-secondary { display:inline-flex; align-items:center; justify-content:center; border:1px solid #afcbc2; border-radius:999px; padding:11px 17px; color:var(--ink); background:#fff; font-size:13px; font-weight:800; text-decoration:none; }
       .button-secondary:hover { border-color:var(--teal); color:var(--teal); }
+      /* Clip decorative glows (.hero:before) at the viewport edge without widening the page. */
+      main { overflow-x:clip; }
       .hero { position:relative; display:grid; grid-template-columns:minmax(0,1.02fr) minmax(390px,.98fr); gap:64px; align-items:center; padding:74px 0 94px; }
       .hero:before { content:""; position:absolute; z-index:-1; width:580px; height:580px; right:-230px; top:-180px; border-radius:50%; background:radial-gradient(circle, #dff5ed 0%, rgba(223,245,237,0) 70%); }
       .eyebrow { display:inline-flex; align-items:center; gap:8px; margin:0 0 20px; color:var(--teal); font-size:11px; font-weight:900; letter-spacing:.11em; text-transform:uppercase; }

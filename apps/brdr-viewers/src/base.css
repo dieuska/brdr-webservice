@@ -1,0 +1,92 @@
+/*
+ * Shared baseline for all demo pages (imported via index.css, and by pages that
+ * do not use index.css). Selectors use :where() so page styles always win; this
+ * file only fills in accessibility, touch and small-screen behaviour.
+ */
+
+:root {
+  --brdr-focus: #0f766e;
+  --brdr-touch-target: 44px;
+  --brdr-mobile-breakpoint: 900px; /* keep in sync with the media queries below */
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+  text-size-adjust: 100%;
+}
+
+body {
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+:where(button, select, input, textarea) {
+  font-family: inherit;
+}
+
+:where(button, summary, [role="button"], label:has(input)) {
+  cursor: pointer;
+}
+
+:where(button):disabled {
+  cursor: not-allowed;
+}
+
+/* Visible keyboard focus everywhere, without showing rings on mouse clicks. */
+:where(a, button, select, input, textarea, summary, [tabindex]):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--brdr-focus) 70%, transparent);
+  outline-offset: 2px;
+}
+
+:where(summary) {
+  user-select: none;
+}
+
+/* Long lists inside expandable sections scroll on their own instead of pushing
+   the rest of the controls (and the map) far out of view. */
+:where(details[open]) > :where(ul, ol, .layer-list, .layer-options) {
+  max-height: min(320px, 45vh);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* Touch screens: finger-sized targets. */
+@media (pointer: coarse) {
+  :where(button, select, summary, input:not([type="checkbox"], [type="radio"], [type="range"])) {
+    min-height: var(--brdr-touch-target);
+  }
+
+  :where(input[type="checkbox"], input[type="radio"]) {
+    width: 20px;
+    height: 20px;
+  }
+
+  .ol-control button {
+    width: 36px;
+    height: 36px;
+    font-size: 20px;
+  }
+}
+
+/* Small screens: the page scrolls as a whole instead of a fixed-height app shell,
+   so panels can grow and never overlap the map or each other. */
+@media (max-width: 900px) {
+  html,
+  body,
+  #root {
+    height: auto;
+    min-height: 100%;
+  }
+}
