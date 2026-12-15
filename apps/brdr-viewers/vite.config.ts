@@ -33,9 +33,13 @@ const buildInfo = {
 
 const dossiersPath = resolve(__dirname, "../../data/dossiers.geojson");
 
+// The dev server forwards API calls to the webservice, so the viewer and API share
+// one origin and the browser sends the login (Basic auth) along with them.
+const apiTarget = process.env.BRDR_API_PROXY_TARGET || "http://127.0.0.1:8088";
 const apiProxy = {
-  "/adpf": "http://127.0.0.1:8088",
-  "/aligner": "http://127.0.0.1:8088",
+  "/adpf": apiTarget,
+  "/aligner": apiTarget,
+  "/version": apiTarget,
 };
 
 const redirectViewer: Connect.NextHandleFunction = (req, res, next) => {

@@ -35,6 +35,7 @@ from brdr_webservice_typings import (
     ViewerResponse,
     VersionResponse,
 )
+from brdr_webservice_auth import AuthMiddleware
 from brdr_webservice_version import APP_VERSION, version_info
 
 port = int(os.environ.get("BRDR_PORT", "80"))
@@ -52,6 +53,9 @@ ADPF_COLLECTIONS_URL = (
     "https://geo.api.vlaanderen.be/Adpf/ogc/features/v1/collections"
 )
 VERSION_HEADER = "X-BRDR-Webservice-Version"
+# Middleware added later wraps middleware added earlier: authentication sits inside
+# CORS, so preflights and 401 responses still carry the CORS headers.
+app.add_middleware(AuthMiddleware)
 _cors_origins_env = os.environ.get("BRDR_CORS_ORIGINS")
 app.add_middleware(
     CORSMiddleware,
@@ -77,6 +81,12 @@ async def add_version_header(request, call_next):
     response = await call_next(request)
     response.headers[VERSION_HEADER] = APP_VERSION
     return response
+
+
+@app.get("/health", include_in_schema=False)
+def get_health():
+    """Unauthenticated liveness probe (e.g. for Azure health checks)."""
+    return {"status": "ok"}
 
 
 @app.get("/version", response_model=VersionResponse)

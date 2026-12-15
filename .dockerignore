@@ -16,3 +16,5 @@ apps/brdr-viewers/node_modules
 apps/brdr-viewers/dist
 apps/brdr-viewers/.vite
 mapstore
+
+.env

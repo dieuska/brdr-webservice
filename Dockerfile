@@ -31,9 +31,14 @@ RUN python -m pip install fastapi uvicorn brdr==0.19.0 shapely pydantic geojson_
 COPY services/brdr-api/brdr_webservice.py brdr_webservice.py
 COPY services/brdr-api/brdr_webservice_typings.py brdr_webservice_typings.py
 COPY services/brdr-api/brdr_webservice_version.py brdr_webservice_version.py
+COPY services/brdr-api/brdr_webservice_auth.py brdr_webservice_auth.py
 COPY VERSION VERSION
 COPY --from=viewer-build /app/viewer/dist ./frontend_dist
 
+# Access control (see brdr_webservice_auth.py). Set these as app settings / secrets
+# in Azure, never in the image:
+#   BRDR_AUTH_USERS="user:password[,user2:password2]"   login for the demo
+#   BRDR_API_KEYS="key1[,key2]"                         X-API-Key for other apps
 EXPOSE 80
 ENTRYPOINT ["python", "brdr_webservice.py"]
 

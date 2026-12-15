@@ -177,3 +177,6 @@ az-acr-local-build-push.ps1
 /geolibre/
 /geomanager/
 /deploy/
+
+# Local deploy settings with secrets (also if /deploy/ is ever un-ignored)
+deploy/azure/*.settings.ps1
