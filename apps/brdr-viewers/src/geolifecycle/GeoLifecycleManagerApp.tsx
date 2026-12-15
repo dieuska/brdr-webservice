@@ -8,6 +8,7 @@ import { GeoLifecycleMap } from "./GeoLifecycleMap";
 import { createDefaultView } from "../components/map/view";
 import type { AdpfCollectionSummary, BrdrRequestBody, BrdrResponse, Geometry } from "../types/brdr";
 import "./GeoLifecycleManager.css";
+import { evaluationLabel } from "../utils/evaluationLabel";
 
 const ADPF_REFERENCE_URL =
   "https://geo.api.vlaanderen.be/Adpf/ogc/features/v1";
@@ -29,7 +30,7 @@ const SECONDARY_LIFECYCLE_GEOMETRY: Geometry = {
   type: "Polygon",
   coordinates: [
     [
-      [172373.49450000009, 171916.36339999992],
+      [172373.4945000001, 171916.36339999991],
       [172375.07079888537, 171915.86060035555],
       [172381.56139999992, 171913.79009999993],
       [172386.07739999992, 171912.34940000001],
@@ -38,11 +39,11 @@ const SECONDARY_LIFECYCLE_GEOMETRY: Geometry = {
       [172353.03710000042, 171909.17959999992],
       [172346.1404000001, 171915.37019999992],
       [172323.24830000018, 171898.63199999993],
-      [172303.08080000008, 171908.80360000002],
-      [172319.65799999999, 171920.94149999998],
+      [172303.08080000008, 171908.8036],
+      [172319.658, 171920.9415],
       [172331.64050000018, 171929.7151],
-      [172358.60449999999, 171921.1135000001],
-      [172373.49450000009, 171916.36339999992],
+      [172358.6045, 171921.1135000001],
+      [172373.4945000001, 171916.36339999991],
     ],
   ],
 };
@@ -818,6 +819,11 @@ export interface GeoLifecycleManagerOptions {
   initialGeometry?: Geometry;
   initialGeometryLabel?: string;
   showPresetControls?: boolean;
+  geometryType?: "Polygon" | "LineString";
+  showReferenceLayer?: boolean;
+  showGrbBackground?: boolean;
+  /** Hide the "← Demo-overzicht" link when the host page already shows one. */
+  showHomeLink?: boolean;
 }
 
 export default function GeoLifecycleManagerApp({
@@ -828,14 +834,20 @@ export default function GeoLifecycleManagerApp({
   initialGeometry: configuredInitialGeometry,
   initialGeometryLabel = "Standaardpolygon",
   showPresetControls = true,
+  geometryType = "Polygon",
+  showReferenceLayer: configuredShowReferenceLayer = true,
+  showGrbBackground: configuredShowGrbBackground = false,
+  showHomeLink = true,
 }: GeoLifecycleManagerOptions = {}) {
+  const geometryNoun = geometryType === "LineString" ? "lijn" : "polygon";
+  const geometryNounPlural = geometryType === "LineString" ? "lijnen" : "polygonen";
   const sharedMapView = useMemo(() => createDefaultView("EPSG:31370"), []);
   const [collections, setCollections] = useState<AdpfCollectionSummary[]>([]);
   const [collectionsLoading, setCollectionsLoading] = useState(true);
   const [collectionsError, setCollectionsError] = useState<string | null>(null);
   const [baselineCollectionId, setBaselineCollectionId] = useState<string>("");
-  const [showReferenceLayer, setShowReferenceLayer] = useState(true);
-  const [showGrbBackground, setShowGrbBackground] = useState(false);
+  const [showReferenceLayer, setShowReferenceLayer] = useState(configuredShowReferenceLayer);
+  const [showGrbBackground, setShowGrbBackground] = useState(configuredShowGrbBackground);
   const [includeRequestMetadata, setIncludeRequestMetadata] = useState(true);
   const [drawRequestToken, setDrawRequestToken] = useState(1);
   const [draftGeometry, setDraftGeometry] = useState<Geometry | null>(
@@ -864,7 +876,7 @@ export default function GeoLifecycleManagerApp({
   const [impactPreviewLoading, setImpactPreviewLoading] = useState(false);
   const [loading, setLoading] = useState(false);
   const [statusText, setStatusText] = useState(
-    `${initialGeometryLabel} geladen. Kies een historische AdpF-versie als baseline of teken een nieuwe polygon.`
+    `${initialGeometryLabel} geladen. Kies een historische AdpF-versie als baseline of teken een nieuwe ${geometryNoun}.`
   );
   const [error, setError] = useState<string | null>(null);
   const initialBaselineStartedRef = useRef(false);
@@ -966,7 +978,7 @@ export default function GeoLifecycleManagerApp({
 
   async function handleRunBaseline() {
     if (!draftGeometry || !baselineCollectionId) {
-      setError("Teken eerst een polygon en kies een baselineversie.");
+      setError(`Teken eerst een ${geometryNoun} en kies een baselineversie.`);
       return;
     }
     const collection = collections.find((item) => item.id === baselineCollectionId);
@@ -1294,7 +1306,7 @@ export default function GeoLifecycleManagerApp({
     ? formatCollectionLabel(currentLifecycleCollection)
     : baselineLabel;
   const selectedDraftPresetLabel =
-    DRAFT_PRESETS.find((preset) => preset.id === draftPresetId)?.label ?? "Eigen polygon";
+    DRAFT_PRESETS.find((preset) => preset.id === draftPresetId)?.label ?? `Eigen ${geometryNoun}`;
   const baselineProgressIndex = baselineStage
     ? collections.findIndex((collection) => collection.id === baselineStage.collection.id)
     : -1;
@@ -1433,7 +1445,7 @@ export default function GeoLifecycleManagerApp({
     <div className="lifecycle-app">
       <section className="lifecycle-hero">
         <div className="lifecycle-hero-copy">
-          <a className="viewer-home-link" href={import.meta.env.BASE_URL}>← Demo-overzicht</a>
+          {showHomeLink && <a className="viewer-home-link" href={import.meta.env.BASE_URL}>← Demo-overzicht</a>}
           <p className="lifecycle-eyebrow">{demoEyebrow}</p>
           <h1>{demoName}</h1>
           <p className="lifecycle-intro">
@@ -1463,7 +1475,7 @@ export default function GeoLifecycleManagerApp({
 
       <nav className="lifecycle-flow" aria-label="Lifecycle-stappen">
         {[
-          [1, "Geometrie kiezen", draftGeometry ? "Klaar" : "Teken een polygon"],
+          [1, "Geometrie kiezen", draftGeometry ? "Klaar" : `Teken een ${geometryNoun}`],
           [2, "Baseline vastleggen", baselineStage ? "Vastgelegd" : "Nog te doen"],
           [3, "Versies opvolgen", acceptedStages.length > 0 ? "Actief" : "Wacht op baseline"],
           [4, "Review", pendingStage || baselineProposal ? "Actie vereist" : "Automatisch indien mogelijk"],
@@ -1477,7 +1489,7 @@ export default function GeoLifecycleManagerApp({
 
       <section className="lifecycle-compact-header" aria-label="Lifecycle-overzicht">
         <div className="lifecycle-compact-title">
-          <a className="viewer-home-link" href={import.meta.env.BASE_URL}>← Demo-overzicht</a>
+          {showHomeLink && <a className="viewer-home-link" href={import.meta.env.BASE_URL}>← Demo-overzicht</a>}
           <strong>{demoName}</strong>
           <span>{compactSubtitle}</span>
         </div>
@@ -1547,9 +1559,11 @@ export default function GeoLifecycleManagerApp({
               </button>
             </div>
             <p className="lifecycle-help">
-              Werk in EPSG:31370. Teken een polygon op de kaart of kies een startpolygon.
+              Werk in EPSG:31370. {showPresetControls
+                ? `Teken een ${geometryNoun} op de kaart of kies een start${geometryNoun}.`
+                : `Teken een ${geometryNoun} op de kaart om de lifecycle te starten.`}
             </p>
-            {showPresetControls && <div className="lifecycle-preset-row" role="group" aria-label="Kies een startpolygon">
+            {showPresetControls && <div className="lifecycle-preset-row" role="group" aria-label={`Kies een start${geometryNoun}`}>
               {DRAFT_PRESETS.map((preset) => (
                 <button
                   key={preset.id}
@@ -1585,6 +1599,7 @@ export default function GeoLifecycleManagerApp({
             impactContextLabel={impactContextLabel}
             loading={loading || impactPreviewLoading}
             drawRequestToken={drawRequestToken}
+            drawGeometryType={geometryType}
             onDrawn={resetLifecycleForNewGeometry}
           />
         </section>
@@ -1609,9 +1624,10 @@ export default function GeoLifecycleManagerApp({
               unmanagedImpactItems={unmanagedImpactItems}
               managedImpactItems={visibleManagedImpactItems}
               impactContextLabel={impactContextLabel}
-              loading={loading || impactPreviewLoading}
-              drawRequestToken={drawRequestToken}
-              onDrawn={resetLifecycleForNewGeometry}
+            loading={loading || impactPreviewLoading}
+            drawRequestToken={drawRequestToken}
+            drawGeometryType={geometryType}
+            onDrawn={resetLifecycleForNewGeometry}
               actionContent={
                 <div className="lifecycle-map-actions-content">
                   <div className="lifecycle-map-action-row">
@@ -1766,9 +1782,9 @@ export default function GeoLifecycleManagerApp({
               <div className="lifecycle-switch-row">
                 <div>
                   <strong>AdpF-referentielaag</strong>
-                  <p>Toon polygonen van de actieve collectie op de kaart.</p>
+                  <p>Toon {geometryNounPlural} van de actieve collectie op de kaart.</p>
                 </div>
-                <label className="lifecycle-switch" aria-label="Toon OGC Feature API polygonen">
+                <label className="lifecycle-switch" aria-label={`Toon OGC Feature API ${geometryNounPlural}`}>
                   <input
                     type="checkbox"
                     checked={showReferenceLayer}
@@ -1925,7 +1941,7 @@ export default function GeoLifecycleManagerApp({
                       }
                     >
                       <strong>{item.stepKey} m</strong>
-                      <span>Beoordeling: {item.evaluation ?? "onbekend"}</span>
+                      <span title={item.evaluation ?? undefined}>{evaluationLabel(item.evaluation)}</span>
                       <span>Waarschijnlijkheid: {item.predictionScore.toFixed(2)}</span>
                       <span>
                         Afwijking:{" "}
@@ -1972,7 +1988,7 @@ export default function GeoLifecycleManagerApp({
                 </div>
                 <div>
                   <dt>Evaluate status</dt>
-                  <dd>{activeStage.evaluation ?? "onbekend"}</dd>
+                  <dd title={activeStage.evaluation ?? undefined}>{evaluationLabel(activeStage.evaluation)}</dd>
                 </div>
                 <div>
                   <dt>Prediction score</dt>

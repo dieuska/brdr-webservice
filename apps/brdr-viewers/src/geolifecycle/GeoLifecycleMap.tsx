@@ -115,6 +115,7 @@ interface Props {
   impactContextLabel: string;
   loading: boolean;
   drawRequestToken: number;
+  drawGeometryType?: "Polygon" | "LineString";
   onDrawn: (geometry: Geometry) => void;
   actionContent?: ReactNode;
 }
@@ -140,6 +141,7 @@ interface PaneProps {
   loading: boolean;
   drawEnabled?: boolean;
   drawRequestToken?: number;
+  drawGeometryType?: "Polygon" | "LineString";
   onDrawn?: (geometry: Geometry) => void;
 }
 
@@ -302,6 +304,7 @@ function LifecycleMapPane({
   loading,
   drawEnabled = false,
   drawRequestToken,
+  drawGeometryType = "Polygon",
   onDrawn,
 }: PaneProps) {
   const divRef = useRef<HTMLDivElement>(null);
@@ -446,7 +449,7 @@ function LifecycleMapPane({
 
     const draw = new Draw({
       source,
-      type: "Polygon",
+      type: drawGeometryType,
     });
 
     draw.on("drawstart", () => {
@@ -465,7 +468,7 @@ function LifecycleMapPane({
 
     drawRef.current = draw;
     map.addInteraction(draw);
-  }, [drawEnabled, drawRequestToken, format, onDrawn]);
+  }, [drawEnabled, drawGeometryType, drawRequestToken, format, onDrawn]);
 
   return (
     <section className="lifecycle-map-split-pane">
@@ -544,6 +547,7 @@ export function GeoLifecycleMap({
   impactContextLabel,
   loading,
   drawRequestToken,
+  drawGeometryType = "Polygon",
   onDrawn,
   actionContent,
 }: Props) {
@@ -618,6 +622,7 @@ export function GeoLifecycleMap({
         loading={loading}
         drawEnabled
         drawRequestToken={drawRequestToken}
+        drawGeometryType={drawGeometryType}
         onDrawn={onDrawn}
       />
       )}

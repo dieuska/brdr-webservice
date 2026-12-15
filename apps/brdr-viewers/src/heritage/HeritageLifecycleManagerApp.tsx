@@ -81,6 +81,7 @@ export default function HeritageLifecycleManagerApp() {
           initialGeometry={object.geometry}
           initialGeometryLabel="Aanduidingsobject geladen"
           showPresetControls={false}
+          showHomeLink={false}
           />
         </HeritageErrorBoundary>
       ) : (

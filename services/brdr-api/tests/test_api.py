@@ -1,5 +1,6 @@
+import json
 import unittest
-import unittest
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from fastapi.testclient import TestClient
@@ -11,7 +12,7 @@ from brdr_webservice import (
     build_viewer_response,
     calculate_alignment_geojson,
 )
-from brdr_webservice_typings import RequestBody
+from brdr_webservice_typings import RequestBody, RequestParams
 from brdr.be.grb.enums import GRBType
 from brdr.enums import AlignerResultType, OpenDomainStrategy
 
@@ -210,6 +211,20 @@ def make_actualiser_result_lines():
             ],
         },
     }
+
+
+def make_bulk_actualiser_result():
+    result = make_actualiser_result()
+    for collection_name in ("result", "result_diff_min", "result_diff_plus"):
+        source_features = result[collection_name]["features"]
+        extra_feature = dict(source_features[-1])
+        extra_feature["id"] = "feat-2"
+        extra_feature["geometry"] = make_polygon(100)
+        extra_properties = dict(extra_feature["properties"])
+        extra_properties["brdr_id"] = "feat-2"
+        extra_feature["properties"] = extra_properties
+        source_features.append(extra_feature)
+    return result
 
 
 class ApiTests(unittest.TestCase):
@@ -421,6 +436,68 @@ class ApiTests(unittest.TestCase):
         self.assertEqual(parsed["diffs"]["0.1"], 12.5)
         self.assertNotIn("metadata", parsed)
 
+    def test_version_endpoint_and_header(self):
+        response = self.client.get("/version")
+        self.assertEqual(response.status_code, 200)
+        info = response.json()
+        self.assertEqual(info["service"], "brdr-webservice")
+        self.assertRegex(info["version"], r"^\d+\.\d+\.\d+")
+        self.assertTrue(info["brdr_version"])
+        self.assertEqual(
+            response.headers.get("x-brdr-webservice-version"), info["version"]
+        )
+        self.assertEqual(self.client.get("/openapi.json").json()["info"]["version"], info["version"])
+
+    def test_frontend_package_version_matches_release_version(self):
+        repo_root = Path(__file__).resolve().parents[3]
+        release_version = (repo_root / "VERSION").read_text(encoding="utf-8").strip()
+        package = json.loads(
+            (repo_root / "apps" / "brdr-viewers" / "package.json").read_text(encoding="utf-8")
+        )
+        self.assertEqual(
+            package["version"],
+            release_version,
+            "Bump apps/brdr-viewers/package.json together with VERSION",
+        )
+
+    def test_openapi_request_examples_are_valid(self):
+        examples = RequestBody.model_config["json_schema_extra"]["examples"]
+        params_examples = RequestParams.model_config["json_schema_extra"]["examples"]
+        for example in examples:
+            RequestBody.model_validate(example)
+        for example in params_examples:
+            RequestParams.model_validate(example)
+        RequestBody.model_validate(self.client.get("/aligner").json()["example_body"])
+
+    def test_aligner_endpoint_handles_empty_diff_geometries(self):
+        # brdr returns empty diffs as empty geometries of various types.
+        empty_geometries = [
+            {"type": "GeometryCollection", "geometries": []},
+            {"type": "Polygon", "coordinates": []},
+            {"type": "LineString", "coordinates": []},
+            {"type": "Point", "coordinates": []},
+        ]
+        cases = [
+            (make_actualiser_result, make_feature, "Polygon"),
+            (make_actualiser_result_lines, make_line_feature, "LineString"),
+        ]
+        for make_payload, make_input, expected_type in cases:
+            for empty in empty_geometries:
+                with self.subTest(input=expected_type, empty=empty["type"]):
+                    payload = make_payload()
+                    for key in ("result_diff_min", "result_diff_plus"):
+                        for feature in payload[key]["features"]:
+                            feature["geometry"] = dict(empty)
+                    request_body = make_request_body([make_input("feat-1")])
+                    with patch(
+                        "brdr_webservice.calculate_alignment_geojson", return_value=payload
+                    ):
+                        response = self.client.post("/aligner", json=request_body)
+                    self.assertEqual(response.status_code, 200)
+                    for step in response.json()["series"].values():
+                        self.assertEqual(step["result_diff_min"]["type"], expected_type)
+                        self.assertEqual(step["result_diff_plus"]["type"], expected_type)
+
     def test_aligner_endpoint_optionally_returns_metadata(self):
         payload = make_actualiser_result()
         request_body = make_request_body([make_feature("feat-1")])
@@ -432,6 +509,18 @@ class ApiTests(unittest.TestCase):
         parsed = response.json()
         self.assertEqual(parsed["metadata"]["0.0"]["actuation"], "created")
         self.assertEqual(parsed["metadata"]["0.1"]["observations"], ["second"])
+
+    def test_bulk_aligner_endpoint_returns_results_per_feature(self):
+        request_body = make_request_body([make_feature("feat-1"), make_feature("feat-2")])
+        with patch("brdr_webservice.calculate_alignment_geojson", return_value=make_bulk_actualiser_result()):
+            response = self.client.post("/aligner/bulk", json=request_body)
+
+        self.assertEqual(response.status_code, 200)
+        parsed = response.json()
+        self.assertEqual(set(parsed["results"]), {"feat-1", "feat-2"})
+        self.assertEqual(parsed["errors"], {})
+        self.assertEqual(parsed["summary"], {"total": 2, "processed": 2, "errors": 0})
+        self.assertIn("series", parsed["results"]["feat-2"])
 
     def test_adpf_collections_endpoint(self):
         payload = {

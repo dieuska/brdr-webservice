@@ -166,9 +166,6 @@ cython_debug/
 node_modules/
 dist/
 *.tgz
-
-
-
 /.quarto/
 **/*.quarto_ipynb
 /docs_src/_site/
@@ -177,5 +174,9 @@ az-acr-local-build-push.cmd
 az-acr-local-build-push.ps1
 /geomanager/
 /mapstore/
+/geolibre/
 /geomanager/
 /deploy/
+
+# Local deploy settings with secrets (also if /deploy/ is ever un-ignored)
+deploy/azure/*.settings.ps1

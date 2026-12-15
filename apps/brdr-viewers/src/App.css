@@ -54,6 +54,14 @@
   line-height: 1.2;
 }
 
+/* The MFE title card sits in the map's top-left corner; move the zoom buttons to
+   the bottom-left so they are never covered. */
+.alignment-mfe-root .ol-zoom {
+  top: auto;
+  bottom: 12px;
+  left: 12px;
+}
+
 .alignment-mfe-header span {
   font-size: 11px;
   color: #475569;
@@ -133,6 +141,7 @@
   gap: 10px;
   align-items: stretch;
   width: 100%;
+  box-sizing: border-box;
   min-width: 0;
   max-height: 100%;
   overflow: auto;
@@ -196,33 +205,47 @@
 
 .demo-align-button {
   border: 1px solid #1d4ed8;
-  background: #1d4ed8;
+  background: linear-gradient(180deg, #2563eb, #1d4ed8);
   color: #ffffff;
-  border-radius: 8px;
-  padding: 7px 11px;
-  font-size: 12px;
+  border-radius: 10px;
+  padding: 9px 14px;
+  font-size: 13px;
   font-weight: 700;
   cursor: pointer;
+  box-shadow: 0 1px 2px rgba(29, 78, 216, 0.25);
+  transition: background-color 0.15s ease, box-shadow 0.15s ease, transform 0.15s ease;
+}
+
+.demo-align-button:not(:disabled):hover {
+  box-shadow: 0 6px 16px rgba(29, 78, 216, 0.28);
+  transform: translateY(-1px);
 }
 
 .demo-align-button:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
+  box-shadow: none;
 }
 
 .demo-secondary-button {
-  border: 1px solid #64748b;
+  border: 1px solid #cbd5e1;
   background: #ffffff;
   color: #0f172a;
-  border-radius: 8px;
-  padding: 7px 11px;
-  font-size: 12px;
+  border-radius: 10px;
+  padding: 9px 13px;
+  font-size: 13px;
   font-weight: 600;
   cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.demo-secondary-button:not(:disabled):hover {
+  border-color: #94a3b8;
+  background: #f8fafc;
 }
 
 .demo-secondary-button:disabled {
-  opacity: 0.55;
+  opacity: 0.5;
   cursor: not-allowed;
 }
 
@@ -245,10 +268,10 @@
 
 .demo-geometry-select select {
   width: 100%;
-  border: 1px solid #d1d5db;
-  border-radius: 8px;
-  padding: 7px 9px;
-  font-size: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 10px;
+  padding: 8px 10px;
+  font-size: 13px;
   background: #ffffff;
 }
 
@@ -260,10 +283,36 @@
 }
 
 .demo-layer-picker > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  list-style: none;
   cursor: pointer;
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 700;
   color: #0f172a;
+}
+
+.demo-layer-picker > summary::-webkit-details-marker {
+  display: none;
+}
+
+/* Chevron that turns when the section is open. */
+.demo-layer-picker > summary::after {
+  content: "";
+  flex: 0 0 auto;
+  width: 7px;
+  height: 7px;
+  margin-right: 4px;
+  border-right: 2px solid #64748b;
+  border-bottom: 2px solid #64748b;
+  transform: rotate(45deg) translateY(-2px);
+  transition: transform 0.15s ease;
+}
+
+.demo-layer-picker[open] > summary::after {
+  transform: rotate(225deg) translateY(-2px);
 }
 
 .demo-layer-picker-list {
@@ -278,10 +327,11 @@
 
 .demo-layer-checkbox {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: 8px;
-  font-size: 11px;
+  font-size: 12.5px;
   color: #111827;
+  cursor: pointer;
 }
 
 .demo-import-panel {
@@ -470,36 +520,44 @@
   gap: 6px;
 }
 
+/* Segmented control: Punt | Lijn | Polygoon */
 .draw-type-picker {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 5px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 4px;
+  width: 100%;
+  padding: 4px;
+  border-radius: 12px;
+  background: #f1f5f9;
+  box-sizing: border-box;
 }
 
 .draw-type-button {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 6px;
-  border: 1px solid #d1d5db;
-  background: #ffffff;
-  color: #111827;
-  border-radius: 6px;
-  padding: 5px 7px;
-  font-size: 10px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: #334155;
+  border-radius: 9px;
+  padding: 7px 8px;
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.draw-type-button:hover {
+  color: #0f172a;
+  background: rgba(255, 255, 255, 0.7);
 }
 
 .draw-type-button[aria-pressed="true"] {
-  border-color: #1d4ed8;
-  background: #dbeafe;
-  color: #1e3a8a;
-}
-
-.draw-type-icon {
-  width: 14px;
-  display: inline-flex;
-  justify-content: center;
-  font-size: 12px;
+  border-color: #bfdbfe;
+  background: #ffffff;
+  color: #1d4ed8;
+  box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12);
 }
 
 .params-grid input,
@@ -867,10 +925,10 @@
 .crs-input-map, .crs-result-map { position: relative; overflow: hidden; border: 1px solid #c5d3d0; border-radius: 8px; background: #dce6e3; }
 .crs-input-map { height: 440px; }
 .crs-input-map > .map-container-wrapper, .crs-result-map > .map-container-wrapper { height: 100%; }
-.map-corner-label { position: absolute; left: 12px; bottom: 12px; z-index: 1000; padding: 6px 8px; border-radius: 5px; background: rgba(255,255,255,.9); color: #234748; font-size: 11px; font-weight: 800; }
+.map-corner-label { position: absolute; right: 12px; top: 12px; max-width: calc(100% - 72px); pointer-events: none; z-index: 1000; padding: 6px 8px; border-radius: 5px; background: rgba(255,255,255,.9); color: #234748; font-size: 11px; font-weight: 800; }
 .crs-layer-picker { margin-top: 8px; color: #496264; font-size: 11px; }
 .crs-layer-picker summary { display: inline-block; cursor: pointer; font-weight: 700; }
-.crs-layer-picker label { margin-left: 12px; }
+.crs-layer-picker label { display: inline-flex; align-items: center; gap: 6px; margin: 6px 0 0 12px; }
 
 .crs-results-section { padding-top: 6px; }
 .results-heading { align-items: flex-end; }
@@ -1098,5 +1156,72 @@
   .draw-type-button {
     width: 100%;
     justify-content: center;
+  }
+}
+
+/* Small screens: page scrolls as a whole. The map comes first at a fixed height,
+   the controls follow at their natural height, so expanding a section only
+   pushes content down and never covers the map or other buttons. */
+@media (max-width: 900px) {
+  .demo-map-viewer {
+    height: auto;
+  }
+
+  .demo-map-content {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto;
+  }
+
+  .demo-map-canvas {
+    order: -1;
+    height: clamp(320px, 58vh, 560px);
+    min-height: 0;
+  }
+
+  .demo-map-toolbar {
+    max-height: none;
+    overflow: visible;
+    box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08);
+  }
+
+  /* Alignment MFE (full and compact): map on top, panel below. */
+  .alignment-mfe-root {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .app-layout {
+    height: auto;
+  }
+
+  .map-wrapper {
+    flex: 0 0 auto;
+    height: clamp(300px, 52vh, 520px);
+    min-height: 0;
+  }
+
+  .side-panel,
+  .compact-side-panel {
+    width: auto;
+    max-height: none;
+    overflow: visible;
+  }
+
+  /* Sticky apply/reset bar: solid so it never shows list content through it. */
+  .compact-actions {
+    background: #ffffff;
+    box-shadow: 0 -8px 16px rgba(15, 23, 42, 0.06);
+  }
+
+  .alignment-modal-header {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+  }
+
+  .alignment-close-button {
+    min-height: 40px;
+    padding: 8px 14px;
   }
 }
