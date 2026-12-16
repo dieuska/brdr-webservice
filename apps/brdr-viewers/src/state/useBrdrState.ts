@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { loadBrdrResponse } from "../data/brdrResponse";
 import { getDefaultRequestBody } from "../api/brdrApi";
 import {
@@ -50,6 +50,11 @@ export function useBrdrState(options: UseBrdrStateOptions) {
   const [values, setValues] = useState<number[]>([]);
   const [predictionScoreByStep, setPredictionScoreByStep] = useState<Record<string, number>>({});
   const [predictionByStep, setPredictionByStep] = useState<Record<string, boolean>>({});
+  const [evaluationByStep, setEvaluationByStep] = useState<Record<string, string | null>>({});
+  // How long the last calculation took, shown in the panel's status line.
+  const [lastDurationMs, setLastDurationMs] = useState<number | null>(null);
+  // Only the newest request may update the state when calculations overlap.
+  const requestCounterRef = useRef(0);
   const [diffMetric, setDiffMetric] = useState<"area" | "length" | "count">("area");
   const [stepIndex, setStepIndex] = useState(0);
   const [stepKey, setStepKey] = useState<string>("");
@@ -93,6 +98,7 @@ export function useBrdrState(options: UseBrdrStateOptions) {
     setDiffMetric(nextResponse.diff_metric ?? "area");
     setPredictionByStep(nextResponse.predictions ?? {});
     setPredictionScoreByStep(nextResponse.prediction_scores ?? {});
+    setEvaluationByStep(nextResponse.evaluations ?? {});
 
     let bestIndex = 0;
     let bestScore = -Infinity;
@@ -110,17 +116,22 @@ export function useBrdrState(options: UseBrdrStateOptions) {
   }
 
   async function runCalculation(nextRequestBody: BrdrRequestBody) {
+    const requestId = ++requestCounterRef.current;
+    const startedAt = performance.now();
     setLoading(true);
     setError(null);
     try {
       const nextResponse = await loadBrdrResponse(nextRequestBody);
+      if (requestId !== requestCounterRef.current) return;
       setRequestBody(nextRequestBody);
       setInputGeometryBeforeApply(null);
       applyResponse(nextResponse);
+      setLastDurationMs(performance.now() - startedAt);
     } catch (err) {
+      if (requestId !== requestCounterRef.current) return;
       setError(getErrorMessage(err));
     } finally {
-      setLoading(false);
+      if (requestId === requestCounterRef.current) setLoading(false);
     }
   }
 
@@ -142,6 +153,7 @@ export function useBrdrState(options: UseBrdrStateOptions) {
       | "od_strategy"
       | "snap_strategy"
       | "max_relevant_distance"
+      | "relevant_distance_step"
       | "processor",
     value: string | number
   ) {
@@ -166,8 +178,8 @@ export function useBrdrState(options: UseBrdrStateOptions) {
           processor: "AlignerGeometryProcessor",
         };
       }
-      if (key === "max_relevant_distance") {
-        next.params.max_relevant_distance = Number(value);
+      if (key === "max_relevant_distance" || key === "relevant_distance_step") {
+        next.params[key] = Number(value);
       } else {
         next.params[key] = String(value);
       }
@@ -226,6 +238,8 @@ export function useBrdrState(options: UseBrdrStateOptions) {
     stepIndex,
     predictionByStep,
     predictionScoreByStep,
+    evaluationByStep,
+    lastDurationMs,
     diffMetric,
     currentStepPredictionScore: predictionScoreByStep[stepKey] ?? 0,
     currentStepIsPrediction: predictionByStep[stepKey] ?? false,

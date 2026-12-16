@@ -1,7 +1,10 @@
-// Shows frontend + webservice version on every page, for bug reports.
-// Import once per page entry point. Inside an iframe (embedded MFE) no badge is
-// drawn to keep the host UI clean; the info is then only logged to the console.
+// Shows the shared site header and the frontend + webservice version on every
+// page, for bug reports. Import once per page entry point (first import).
+// Inside an iframe (embedded MFE) nothing is drawn to keep the host UI clean; the
+// version is then only logged to the console. Pages can opt out of the header
+// with <html data-site-header="off"> (they then get a small corner badge).
 // Everything is also available as `window.brdrVersion` in the browser console.
+import { renderSiteHeader } from "./siteHeader";
 import {
   FRONTEND_VERSION,
   fetchBackendVersion,
@@ -28,12 +31,12 @@ function describe(version: string, commit: string): string {
     : version;
 }
 
-function renderBadge(backend: BackendVersionInfo | null) {
+function renderBadge(backend: BackendVersionInfo | null, slot: HTMLElement | null) {
   const mismatch = isVersionMismatch(backend);
   const parts = [`frontend ${describe(FRONTEND_VERSION.version, FRONTEND_VERSION.git_commit)}`];
   parts.push(
     backend
-      ? `api ${describe(backend.version, backend.git_commit)} · brdr ${backend.brdr_version}`
+      ? `api ${describe(backend.version, backend.git_commit)} · BRDR ${backend.brdr_version}`
       : "api niet bereikbaar"
   );
 
@@ -56,17 +59,6 @@ function renderBadge(backend: BackendVersionInfo | null) {
     `Frontend build: ${FRONTEND_VERSION.build_date}\n` +
     (backend ? `Webservice build: ${backend.build_date}\n` : "") +
     "Klik om de versie-info te kopiëren (voor een bugmelding).";
-  Object.assign(badge.style, {
-    zIndex: "2147483000",
-    padding: "2px 8px",
-    font: "11px/1.6 system-ui, sans-serif",
-    color: mismatch ? "#5c3b00" : "#3d4451",
-    background: mismatch ? "#ffd666" : "#ffffff",
-    border: "1px solid rgba(0, 0, 0, 0.15)",
-    borderRadius: "4px",
-    cursor: "copy",
-  } satisfies Partial<CSSStyleDeclaration>);
-
   badge.addEventListener("click", async () => {
     const text = JSON.stringify(window.brdrVersion, null, 2);
     try {
@@ -77,6 +69,23 @@ function renderBadge(backend: BackendVersionInfo | null) {
       console.info(text);
     }
   });
+
+  if (slot) {
+    badge.className = `brdr-site-version${mismatch ? " is-mismatch" : ""}`;
+    slot.replaceChildren(badge);
+    return;
+  }
+
+  Object.assign(badge.style, {
+    zIndex: "2147483000",
+    padding: "2px 8px",
+    font: "11px/1.6 system-ui, sans-serif",
+    color: mismatch ? "#5c3b00" : "#3d4451",
+    background: mismatch ? "#ffd666" : "#ffffff",
+    border: "1px solid rgba(0, 0, 0, 0.15)",
+    borderRadius: "4px",
+    cursor: "copy",
+  } satisfies Partial<CSSStyleDeclaration>);
 
   // Fixed in the corner on desktop; on small screens (where pages scroll) it sits at
   // the end of the page so it never covers buttons.
@@ -95,6 +104,11 @@ function renderBadge(backend: BackendVersionInfo | null) {
 }
 
 async function initVersionBadge() {
+  const embedded = window.self !== window.top;
+  const wantsHeader = !embedded && document.documentElement.dataset.siteHeader !== "off";
+  // Render the header before the version request so the layout does not jump.
+  const header = wantsHeader ? renderSiteHeader() : null;
+
   const backend = await fetchBackendVersion();
   window.brdrVersion = { frontend: FRONTEND_VERSION, backend };
   console.info("[brdr] version", window.brdrVersion);
@@ -102,8 +116,7 @@ async function initVersionBadge() {
     console.warn("[brdr] frontend and webservice versions differ", window.brdrVersion);
   }
 
-  const embedded = window.self !== window.top;
-  if (!embedded) renderBadge(backend);
+  if (!embedded) renderBadge(backend, header?.versionSlot ?? null);
 }
 
 if (document.readyState === "loading") {

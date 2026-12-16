@@ -1,0 +1,119 @@
+/*
+ * Shared look for all demo pages: one font, a neutral light work surface and a
+ * single yellow accent for primary actions (dark chrome lives in base.css).
+ * Selectors are prefixed with :root:root to outrank page styles: Vite bundles
+ * this shared file into a CSS chunk that loads BEFORE the page CSS, so source
+ * order cannot be relied on. Colours come from the tokens in base.css.
+ */
+
+:root:root body {
+  background: var(--brdr-bg);
+  color: var(--brdr-text);
+  font-family: var(--brdr-font);
+}
+
+/* --- Page titles: compact, the site header already says where you are -------- */
+:root:root .crs-viewer h1,
+:root:root .lifecycle-hero h1,
+:root:root .bulk-header h1,
+:root:root .heritage-selector h1,
+:root:root .demo-map-intro h2 {
+  font-family: var(--brdr-font);
+  font-size: clamp(22px, 2.1vw, 30px);
+  font-weight: 700;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  color: var(--brdr-text);
+}
+
+:root:root .demo-map-eyebrow,
+:root:root .crs-viewer-kicker,
+:root:root .lifecycle-eyebrow,
+:root:root .bulk-eyebrow,
+:root:root .heritage-kicker,
+:root:root .lifecycle-module-kicker {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--brdr-text-muted);
+  font-family: var(--brdr-font);
+  letter-spacing: 0.08em;
+}
+
+:root:root .demo-map-eyebrow::before,
+:root:root .crs-viewer-kicker::before,
+:root:root .lifecycle-eyebrow::before,
+:root:root .bulk-eyebrow::before,
+:root:root .heritage-kicker::before {
+  content: "";
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--brdr-accent);
+}
+
+/* The header menu replaces these per-page back links. */
+:root:root.has-site-header .bulk-back {
+  display: none;
+}
+
+/* --- Primary actions: yellow accent ---------------------------------------- */
+:root:root .demo-align-button,
+:root:root .recalculate-button,
+:root:root .bulk-primary,
+:root:root .lifecycle-button,
+:root:root .heritage-uri-row button,
+:root:root .input-controls-actions button,
+:root:root .apply-actions button:first-child {
+  border: 1px solid #e0b000;
+  background: var(--brdr-accent);
+  color: var(--brdr-accent-ink);
+  box-shadow: 0 1px 2px rgba(15, 20, 27, 0.12);
+  text-shadow: none;
+  font-weight: 650;
+}
+
+:root:root .demo-align-button:hover:not(:disabled),
+:root:root .recalculate-button:hover:not(:disabled),
+:root:root .bulk-primary:hover:not(:disabled),
+:root:root .lifecycle-button:hover:not(:disabled),
+:root:root .heritage-uri-row button:hover:not(:disabled),
+:root:root .input-controls-actions button:hover:not(:disabled),
+:root:root .apply-actions button:first-child:hover:not(:disabled) {
+  border-color: #e0b000;
+  background: var(--brdr-accent-hover);
+  color: var(--brdr-accent-ink);
+}
+
+:root:root .demo-align-button:disabled,
+:root:root .recalculate-button:disabled,
+:root:root .bulk-primary:disabled,
+:root:root .lifecycle-button:disabled,
+:root:root .heritage-uri-row button:disabled,
+:root:root .input-controls-actions button:disabled,
+:root:root .apply-actions button:first-child:disabled {
+  border-color: var(--brdr-line);
+  background: #e9ecf1;
+  color: #8a94a3;
+  box-shadow: none;
+}
+
+/* Secondary "run" action and close buttons: dark ink. */
+:root:root .lifecycle-button-play,
+:root:root .alignment-close-button {
+  border: 1px solid var(--brdr-ink);
+  background: var(--brdr-ink);
+  color: var(--brdr-on-ink);
+}
+
+:root:root .lifecycle-button-play:hover:not(:disabled),
+:root:root .alignment-close-button:hover:not(:disabled) {
+  background: #263140;
+  color: #fff;
+}
+
+/* Progress bars in the accent colour. */
+:root:root .bulk-progress span,
+:root:root .bulk-left-progress span {
+  background: linear-gradient(90deg, var(--brdr-accent), #e0a800);
+}

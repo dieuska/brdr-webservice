@@ -1,4 +1,4 @@
-import { Component, useState, type ErrorInfo, type FormEvent, type ReactNode } from "react";
+import { Component, useEffect, useRef, useState, type ErrorInfo, type FormEvent, type ReactNode } from "react";
 import GeoLifecycleManagerApp from "../geolifecycle/GeoLifecycleManagerApp";
 import { fetchHeritageObject, type HeritageObject } from "./heritageApi";
 import "./HeritageLifecycleManager.css";
@@ -36,6 +36,15 @@ export default function HeritageLifecycleManagerApp() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
+  // Load the example right away, so the page never opens empty.
+  const autoLoadedRef = useRef(false);
+  useEffect(() => {
+    if (autoLoadedRef.current) return;
+    autoLoadedRef.current = true;
+    void loadObject();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function loadObject(event?: FormEvent) {
     event?.preventDefault();
     setLoading(true);
@@ -66,7 +75,7 @@ export default function HeritageLifecycleManagerApp() {
             <input id="heritage-uri" value={uri} onChange={(event) => setUri(event.target.value)} placeholder={DEFAULT_URI} />
             <button type="submit" disabled={loading || !uri.trim()}>{loading ? "Laden…" : "Object laden"}</button>
           </div>
-          <small>Bijvoorbeeld aanduidingsobject 120607. Je kunt hier een andere URI invullen.</small>
+          <small>Voorbeeld: aanduidingsobject 120607 (Ensemble van villa's). Vul een andere URI in om je eigen object te laden.</small>
         </form>
       </section>
       {error && <div className="heritage-load-error" role="alert">{error}</div>}
@@ -77,7 +86,7 @@ export default function HeritageLifecycleManagerApp() {
           demoName={object.title}
           demoEyebrow="Erfgoedobject · lifecyclemanagement"
           compactSubtitle="Erfgoedafbakening doorheen de tijd"
-          demoIntro={`Beheer de afbakening van ${object.title} automatisch doorheen opeenvolgende AdpF-versies. BRDR signaleert wijzigingen en vraagt alleen een review wanneer automatische actualisatie niet volstaat.`}
+          demoIntro={`Beheer de afbakening van ${object.title} automatisch doorheen opeenvolgende AdpF-versies. BRDR signaleert wijzigingen en vraagt pas een keuze wanneer automatische actualisatie niet volstaat.`}
           initialGeometry={object.geometry}
           initialGeometryLabel="Aanduidingsobject geladen"
           showPresetControls={false}
@@ -85,7 +94,7 @@ export default function HeritageLifecycleManagerApp() {
           />
         </HeritageErrorBoundary>
       ) : (
-        <section className="heritage-empty-state"><strong>Laad een erfgoedobject om de lifecycle te starten.</strong><span>De kaart en workflow verschijnen hier zodra de geometrie beschikbaar is.</span></section>
+        <section className="heritage-empty-state"><strong>{loading ? "Erfgoedobject wordt geladen…" : "Laad een erfgoedobject om de lifecycle te starten."}</strong><span>De kaart en workflow verschijnen hier zodra de geometrie beschikbaar is.</span></section>
       )}
     </main>
   );

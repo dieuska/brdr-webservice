@@ -3,217 +3,180 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>brdr-aligner frontend</title>
+    <meta name="color-scheme" content="dark" />
+    <link rel="icon" type="image/svg+xml" href="/src/assets/brdrq-logo.svg" />
+    <title>BRDR demo's</title>
     <style>
+      :root {
+        --ink: #0f141b;
+        --panel: #18202b;
+        --panel-hover: #1d2733;
+        --line: #2a3442;
+        --text: #e6edf3;
+        --muted: #8b98a8;
+        --accent: #f5c518;
+        --font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+      }
+      * { box-sizing: border-box; }
       body {
         margin: 0;
-        font-family: "Segoe UI", sans-serif;
-        background: linear-gradient(180deg, #f0f7f5 0%, #f8fafc 48%, #eef4f2 100%);
-        color: #0f172a;
+        min-height: 100vh;
+        background: var(--ink);
+        background-image: radial-gradient(circle at 12% 0%, rgba(245, 197, 24, 0.08), transparent 38%),
+          radial-gradient(circle at 95% 30%, rgba(56, 189, 248, 0.06), transparent 40%);
+        color: var(--text);
+        font: 15px/1.5 var(--font);
+        -webkit-font-smoothing: antialiased;
       }
-      .wrap {
-        max-width: 1120px;
-        margin: 0 auto;
-        padding: 56px 24px 70px;
-      }
-      h1 {
-        margin: 0;
-        color: #102a2b;
-        font-size: clamp(32px, 5vw, 52px);
-        line-height: 1.03;
-      }
-      p {
-        margin: 0 0 20px;
-        color: #334155;
-      }
-      .intro { max-width: 720px; margin: 14px 0 34px; font-size: 16px; line-height: 1.6; }
-      .grid {
-        display: grid;
-        grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
-        gap: 12px;
-      }
-      .section {
-        margin-top: 38px;
-      }
-      .section:first-of-type {
-        margin-top: 0;
-      }
-      .section h2 {
-        margin: 0 0 8px;
-        color: #173839;
-        font-size: 22px;
-      }
-      .section > p {
-        margin: 0 0 14px;
-        font-size: 14px;
-      }
-      .secondary-section {
-        margin-top: 46px;
-        padding-top: 24px;
-        border-top: 1px solid #dbe5e2;
-        opacity: .78;
-      }
-      .secondary-section h2 { color: #647775; font-size: 17px; }
-      .secondary-section > p { color: #748482; font-size: 12px; }
-      .secondary-section .card { border-color: #d9e2e0; background: rgba(248,250,250,.78); color: #526260; box-shadow: none; }
-      .secondary-section .card:hover { border-color: #aabbb7; box-shadow: 0 2px 8px rgba(71,85,83,.08); }
-      .secondary-section .title { color: #526260; font-size: 13px; }
-      .secondary-section .sub { color: #81908e; font-size: 12px; }
-      a.card {
-        display: block;
-        padding: 14px;
-        border: 1px solid #cbd5e1;
-        border-radius: 10px;
-        background: #fff;
-        color: #0f172a;
-        text-decoration: none;
-      }
-      a.card:hover {
-        border-color: #1d4ed8;
-        box-shadow: 0 2px 10px rgba(29, 78, 216, 0.12);
-      }
-      .title {
-        font-weight: 700;
-      }
-      .sub {
-        margin-top: 4px;
-        font-size: 13px;
-        color: #475569;
-      }
-      .viewer-table { overflow: hidden; border: 1px solid #cbded9; border-radius: 16px; background: rgba(255,255,255,.88); box-shadow: 0 18px 44px rgba(15,65,61,.08); }
-      .viewer-table-header, a.viewer-row { display: grid; grid-template-columns: 220px minmax(0, 1fr) 110px; gap: 20px; align-items: center; }
-      .viewer-table-header { padding: 10px 20px; color: #607576; background: #f1f8f6; border-bottom: 1px solid #dceae6; font-size: 10px; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; }
-      a.viewer-row { padding: 18px 20px; border-bottom: 1px solid #e2ece9; color: #173839; text-decoration: none; transition: background .15s ease, padding .15s ease; }
-      a.viewer-row:last-child { border-bottom: 0; }
-      a.viewer-row:hover { padding-left: 25px; background: #effaf6; }
-      .viewer-name { font-weight: 800; font-size: 15px; }
-      .viewer-context { margin-top: 4px; color: #0f766e; font-size: 11px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; }
-      .viewer-description { color: #475b5c; font-size: 13px; line-height: 1.5; }
-      .viewer-open { justify-self: end; color: #0f766e; font-size: 12px; font-weight: 800; }
-      @media (max-width: 700px) {
-        .wrap { padding: 34px 16px 48px; }
-        .viewer-table-header { display: none; }
-        a.viewer-row { display: block; padding: 16px; }
-        .viewer-description { margin-top: 9px; }
-        .viewer-open { margin-top: 10px; }
-      }
+      a { color: inherit; }
+      .wrap { max-width: 1160px; margin: 0 auto; padding: clamp(28px, 5vw, 56px) clamp(16px, 3vw, 28px) 64px; }
+
+      .hero { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 22px; align-items: center; margin-bottom: 40px; }
+      .hero img { width: 64px; height: 64px; padding: 12px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); }
+      .eyebrow { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 6px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; }
+      .eyebrow::before { content: ""; width: 14px; height: 3px; border-radius: 2px; background: var(--accent); }
+      h1 { margin: 0; font-size: clamp(28px, 4vw, 42px); line-height: 1.1; letter-spacing: -0.025em; }
+      .intro { max-width: 720px; margin: 10px 0 0; color: var(--muted); font-size: 16px; }
+      .hero-links { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 18px; }
+      .button { display: inline-flex; align-items: center; gap: 8px; padding: 9px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--panel); font-size: 13.5px; font-weight: 600; text-decoration: none; }
+      .button:hover { border-color: #3b475a; background: var(--panel-hover); }
+      .button.primary { border-color: #e0b000; background: var(--accent); color: #111; }
+      .button.primary:hover { background: #ffd43b; }
+
+      h2 { display: flex; align-items: baseline; gap: 12px; margin: 44px 0 4px; font-size: 19px; letter-spacing: -0.01em; }
+      h2 small { color: var(--muted); font-size: 13px; font-weight: 400; letter-spacing: 0; }
+      .section-intro { margin: 0 0 16px; color: var(--muted); font-size: 14px; }
+
+      .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+      .card { position: relative; display: flex; flex-direction: column; gap: 8px; min-height: 150px; padding: 18px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); text-decoration: none; transition: border-color 0.15s, background 0.15s, transform 0.15s; }
+      .card:hover, .card:focus-visible { border-color: #4b5869; background: var(--panel-hover); transform: translateY(-2px); }
+      .card:focus-visible { outline: 3px solid rgba(245, 197, 24, 0.6); outline-offset: 2px; }
+      .card .tag { align-self: flex-start; padding: 2px 8px; border-radius: 999px; background: rgba(245, 197, 24, 0.12); color: var(--accent); font-size: 11px; font-weight: 700; letter-spacing: 0.04em; }
+      .card .tag.blue { background: rgba(56, 189, 248, 0.12); color: #7dd3fc; }
+      .card .tag.green { background: rgba(78, 160, 0, 0.18); color: #a3e06b; }
+      .card strong { font-size: 16px; letter-spacing: -0.01em; }
+      .card p { margin: 0; color: var(--muted); font-size: 13.5px; }
+      .card .go { margin-top: auto; color: var(--text); font-size: 13px; font-weight: 600; }
+      .card:hover .go { color: var(--accent); }
+
+      .grid.compact .card { min-height: 0; padding: 14px 16px; }
+      .grid.compact .card strong { font-size: 14.5px; }
+      .card .logo { display: flex; align-items: center; gap: 10px; }
+      .card .logo img { width: 22px; height: 22px; }
+
+      .how { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 8px 0 0; padding: 0; list-style: none; counter-reset: how; }
+      .how li { position: relative; padding: 18px 18px 18px 58px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); counter-increment: how; }
+      .how li::before { content: counter(how); position: absolute; left: 18px; top: 18px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #111; font-size: 13px; font-weight: 800; }
+      .how strong { display: block; margin-bottom: 4px; font-size: 15px; }
+      .how p { margin: 0; color: var(--muted); font-size: 13.5px; }
+      .how em { color: var(--text); font-style: normal; font-weight: 600; }
+      .legend-line { margin: 12px 0 0; color: var(--muted); font-size: 13px; }
+      @media (max-width: 820px) { .how { grid-template-columns: 1fr; } }
+      footer { margin-top: 56px; padding-top: 18px; border-top: 1px solid var(--line); color: var(--muted); font-size: 12.5px; }
+      @media (max-width: 560px) { .hero { grid-template-columns: 1fr; } .hero img { width: 52px; height: 52px; padding: 10px; } }
     </style>
   </head>
   <body>
     <main class="wrap">
-      <div style="display:flex;align-items:center;justify-content:space-between;gap:16px;flex-wrap:wrap"><h1>BRDR demo-overzicht</h1><a href="./business-home.html" style="display:inline-flex;align-items:center;gap:8px;padding:11px 16px;border-radius:999px;background:#102d2e;color:#fff;text-decoration:none;font-size:12px;font-weight:800">Naar de business homepage <span aria-hidden="true">↗</span></a></div>
-      <p class="intro">Verken hoe BRDR geometrieën uitlijnt op referentiedata, CRS-conversies controleert en geometrieën doorheen de tijd opvolgt.</p>
-
-      <section class="section">
-        <h2>Demo-viewers</h2>
-        <p>Volledige demo’s met kaart, geometrieselectie en integratie van de alignment microfrontend.</p>
-        <div class="viewer-table">
-          <div class="viewer-table-header"><span>Viewer</span><span>Wat toont deze demo?</span><span>Openen</span></div>
-          <a class="viewer-row" href="./grb-viewer.html">
-            <div><div class="viewer-name">GRB Viewer</div><div class="viewer-context">Vlaanderen · EPSG:3812</div></div>
-            <div class="viewer-description">Een generieke kaartviewer waarin je geometrieën kunt tekenen, selecteren en via de BRDR-alignment-MFE op GRB kunt uitlijnen.</div>
-            <div class="viewer-open">Bekijk demo →</div>
-          </a>
-          <a class="viewer-row" href="./crs-viewer.html">
-            <div><div class="viewer-name">CRS alignment viewer</div><div class="viewer-context">Lambert 72 → Lambert 2008</div></div>
-            <div class="viewer-description">Toont dat een geometrie die correct is in EPSG:31370 na conversie kleine grensverschillen kan vertonen, en hoe BRDR die in EPSG:3812 corrigeert.</div>
-            <div class="viewer-open">Bekijk demo →</div>
-          </a>
-          <a class="viewer-row" href="./brk-viewer.html">
-            <div><div class="viewer-name">BRK Viewer</div><div class="viewer-context">Nederland · WFS / EPSG:28992</div></div>
-            <div class="viewer-description">Demonstreert dezelfde hostintegratie met Nederlandse BRK/WFS-referentiedata en een andere CRS-configuratie.</div>
-            <div class="viewer-open">Bekijk demo →</div>
-          </a>
-          <a class="viewer-row" href="./geolifecyclemanager.html">
-            <div><div class="viewer-name">GeoLifecycleViewer</div><div class="viewer-context">Referenties doorheen de tijd</div></div>
-            <div class="viewer-description">Volgt geometrieën en BRDR-metadata doorheen historische versies van de ADPF-referentie.</div>
-            <div class="viewer-open">Bekijk demo →</div>
-          </a>
-          <a class="viewer-row" href="./line-lifecycle.html">
-            <div><div class="viewer-name">GeoLifecycleManager — lijn</div><div class="viewer-context">Lijnen doorheen de tijd</div></div>
-            <div class="viewer-description">Volg een lijn door historische AdpF-versies en vergelijk per stap de lijn en de geraakte percelen.</div>
-            <div class="viewer-open">Bekijk demo &rarr;</div>
-          </a>
-          <a class="viewer-row" href="./erfgoed-lifecycle.html">
-            <div><div class="viewer-name">Erfgoed lifecyclemanagement</div><div class="viewer-context">Agentschap Onroerend Erfgoed</div></div>
-            <div class="viewer-description">Laad een aanduidingsobject via URI en demonstreer hoe BRDR de erfgoedafbakening automatisch doorheen de tijd actualiseert.</div>
-            <div class="viewer-open">Bekijk demo &rarr;</div>
-          </a>
-          <a class="viewer-row" href="./bulk-dossiers.html">
-            <div><div class="viewer-name">Batchverwerking van dossiers</div><div class="viewer-context">GRB · bulk alignment · batchanalyse</div></div>
-            <div class="viewer-description">Analyseer veel dossiergeometrieën tegelijk via de BRDR-webservice, zie onmiddellijk welke afwijken en bekijk of accepteer de voorgestelde correctie.</div>
-            <div class="viewer-open">Bekijk demo &rarr;</div>
-          </a>
+      <section class="hero">
+        <img src="/src/assets/brdrq-logo.svg" alt="brdrQ-logo" />
+        <div>
+          <p class="eyebrow">BRDR · demo's</p>
+          <h1>Geometrieën automatisch uitlijnen op referentiedata</h1>
+          <p class="intro">Verken hoe BRDR geometrieën uitlijnt op GRB, BRK en andere referentielagen, CRS-conversies corrigeert en geometrieën doorheen de tijd opvolgt.</p>
+          <div class="hero-links">
+            <a class="button primary" href="./grb-viewer.html">Start met de GRB-viewer →</a>
+            <a class="button" href="./business-home.html">Waarom BRDR?</a>
+          </div>
         </div>
       </section>
 
-      <section class="section secondary-section">
-        <h2>BRDR-Alignment MFE's</h2>
-        <p>Deze MFE’s zijn geen zelfstandige viewers: ze leveren alleen de BRDR-aligneringsworkflow en zijn bedoeld om in een andere kaartviewer ingebouwd te worden.</p>
-        <div class="grid">
-          <a class="card" href="./alignment-mfe.html">
-            <div class="title">GRB Alignment MFE</div>
-            <div class="sub">Volledige workflow met grafiek en timeline</div>
-          </a>
-          <a class="card" href="./alignment-mfe-simple.html">
-            <div class="title">Compacte GRB MFE</div>
-            <div class="sub">Snelle predictielijst zonder grafiek</div>
-          </a>
-          <a class="card" href="./alignment-mfe-wfs.html">
-            <div class="title">BRK/WFS Alignment MFE</div>
-            <div class="sub">Volledige workflow voor WFS/BRK</div>
-          </a>
-          <a class="card" href="./alignment-mfe-wfs-simple.html">
-            <div class="title">Compacte BRK/WFS MFE</div>
-            <div class="sub">Snelle predictielijst zonder grafiek</div>
-          </a>
-        </div>
-      </section>
+      <h2>Hoe werkt BRDR? <small>in drie stappen</small></h2>
+      <ol class="how">
+        <li><strong>Referentie kiezen</strong><p>Je geometrie wordt vergeleken met een <em>referentielaag</em>: GRB-percelen of gebouwen, BRK-percelen, een historische AdpF-versie of je eigen laag via WFS of OGC.</p></li>
+        <li><strong>Uitlijnen per afstand</strong><p>BRDR lijnt de geometrie uit voor elke <em>relevante afstand</em>, van 0 m tot een maximum. Hoe groter de afstand, hoe meer de geometrie naar de referentie mag verschuiven.</p></li>
+        <li><strong>Stabiel resultaat voorspellen</strong><p>Waar het resultaat over een bereik gelijk blijft, ligt een <em>voorspelling</em>. Is er één duidelijke, dan kan BRDR ze automatisch toepassen; zijn er meer, dan kies jij.</p></li>
+      </ol>
+      <p class="legend-line">In alle demo's toont rood wat BRDR van je geometrie weghaalt en groen wat erbij komt.</p>
 
-      <section class="section secondary-section">
-        <h2>BRDR op GitHub</h2>
-        <p>De open-sourceprojecten en achtergrondinformatie achter deze demo.</p>
-        <div class="grid">
-          <a class="card" href="https://github.com/OnroerendErfgoed/brdr" target="_blank" rel="noreferrer">
-            <div class="title">BRDR Python-library</div>
-            <div class="sub">Algoritme en herbruikbare Python-module</div>
-          </a>
-          <a class="card" href="https://github.com/OnroerendErfgoed/brdrQ" target="_blank" rel="noreferrer">
-            <div class="title">brdrQ</div>
-            <div class="sub">QGIS-plugin voor BRDR-alignering</div>
-          </a>
-          <a class="card" href="https://github.com/dieuska/brdr-webservice" target="_blank" rel="noreferrer">
-            <div class="title">BRDR Webservice</div>
-            <div class="sub">Broncode van deze webservice en viewers</div>
-          </a>
-        </div>
-      </section>
+      <h2>Demo's <small>volledige viewers met kaart</small></h2>
+      <p class="section-intro">Teken of kies een geometrie en laat BRDR ze uitlijnen.</p>
+      <div class="grid">
+        <a class="card" href="./grb-viewer.html">
+          <span class="tag">Vlaanderen · GRB</span>
+          <strong>GRB-viewer</strong>
+          <p>Teken of kies een vlak, lijn of punt en lijn het uit op het GRB. Bekijk het verloop per afstand en neem het beste resultaat over.</p>
+          <span class="go">Open demo →</span>
+        </a>
+        <a class="card" href="./crs-viewer.html">
+          <span class="tag">Lambert 72 → 2008</span>
+          <strong>CRS-viewer</strong>
+          <p>Een geometrie die correct is in EPSG:31370 toont na conversie kleine verschillen; BRDR corrigeert die in EPSG:3812.</p>
+          <span class="go">Open demo →</span>
+        </a>
+        <a class="card" href="./brk-viewer.html">
+          <span class="tag blue">Nederland · WFS</span>
+          <strong>BRK-viewer</strong>
+          <p>Dezelfde integratie met Nederlandse BRK-percelen via WFS en een andere CRS.</p>
+          <span class="go">Open demo →</span>
+        </a>
+        <a class="card" href="./bulk-dossiers.html">
+          <span class="tag">Batch</span>
+          <strong>Batchverwerking van dossiers</strong>
+          <p>Controleer honderden dossiergeometrieën tegelijk, zie wat afwijkt en accepteer correcties.</p>
+          <span class="go">Open demo →</span>
+        </a>
+        <a class="card" href="./geolifecyclemanager.html">
+          <span class="tag green">Doorheen de tijd</span>
+          <strong>GeoLifecycle</strong>
+          <p>Volg een geometrie en haar BRDR-metadata doorheen historische versies van de AdpF-percelen.</p>
+          <span class="go">Open demo →</span>
+        </a>
+        <a class="card" href="./line-lifecycle.html">
+          <span class="tag green">Doorheen de tijd</span>
+          <strong>Lifecycle van een lijn</strong>
+          <p>Volg een lijn door AdpF-versies en vergelijk per stap de lijn en de geraakte percelen.</p>
+          <span class="go">Open demo →</span>
+        </a>
+        <a class="card" href="./erfgoed-lifecycle.html">
+          <span class="tag green">Onroerend Erfgoed</span>
+          <strong>Erfgoed-lifecycle</strong>
+          <p>Laad een aanduidingsobject en zie hoe BRDR de erfgoedafbakening automatisch actueel houdt.</p>
+          <span class="go">Open demo →</span>
+        </a>
+      </div>
 
-      <section class="section secondary-section">
-        <h2>Backend</h2>
-        <p>Webservice-endpoint, service-overzicht en OpenAPI-documentatie van de backend.</p>
-        <div class="grid">
-          <a class="card" id="backend-api-link" href="/aligner">
-            <div class="title">Webservice</div>
-            <div class="sub">POST /aligner</div>
-          </a>
-          <a class="card" id="backend-docs-link" href="/docs">
-            <div class="title">Swagger Docs</div>
-            <div class="sub">OpenAPI documentatie</div>
-          </a>
-        </div>
-      </section>
+      <h2>Bouwstenen <small>om in je eigen viewer te gebruiken</small></h2>
+      <p class="section-intro">Geen zelfstandige viewers: deze micro-frontends (MFE) draaien in een iframe van een kaartviewer. Open er een om uitleg te zien en een voorbeeld te laden.</p>
+      <div class="grid compact">
+        <a class="card" href="./alignment-mfe.html"><strong>Alignering met grafiek (GRB)</strong><p>Verloop over alle afstanden en de voorspellingen</p></a>
+        <a class="card" href="./alignment-mfe-simple.html"><strong>Snelle alignering (GRB)</strong><p>Enkel de voorspellingen, zonder grafiek</p></a>
+        <a class="card" href="./alignment-mfe-wfs.html"><strong>Alignering met grafiek (BRK)</strong><p>Met een WFS-referentie: Nederlandse BRK-percelen</p></a>
+        <a class="card" href="./alignment-mfe-wfs-simple.html"><strong>Snelle alignering (BRK)</strong><p>Enkel de voorspellingen, zonder grafiek</p></a>
+      </div>
+
+      <h2>Open source <small>op GitHub</small></h2>
+      <div class="grid compact">
+        <a class="card" href="https://github.com/OnroerendErfgoed/brdr" target="_blank" rel="noreferrer"><strong>BRDR</strong><p>Python-bibliotheek met het algoritme</p></a>
+        <a class="card" href="https://github.com/OnroerendErfgoed/brdrQ" target="_blank" rel="noreferrer"><span class="logo"><img src="/src/assets/brdrq-logo.svg" alt="" /><strong>brdrQ</strong></span><p>QGIS-plugin voor BRDR-alignering</p></a>
+        <a class="card" href="https://github.com/dieuska/brdr-webservice" target="_blank" rel="noreferrer"><strong>brdr-webservice</strong><p>Broncode van deze webservice en demo's</p></a>
+      </div>
+
+      <h2>Webservice <small>API</small></h2>
+      <div class="grid compact">
+        <a class="card" id="backend-docs-link" href="/docs"><strong>API-documentatie</strong><p>Swagger / OpenAPI</p></a>
+        <a class="card" id="backend-api-link" href="/aligner"><strong>Webservice</strong><p>POST /aligner</p></a>
+      </div>
+
+      <footer>BRDR, brdrQ en deze demo's zijn open source.</footer>
     </main>
     <script>
       (function () {
-        var isFrontendDev = window.location.port === "5173";
-        var backendBase = isFrontendDev
-          ? "http://127.0.0.1:80"
-          : window.location.origin;
-
+        // On the Vite dev server the API runs on its own port.
+        var isFrontendDev = /^517\d$/.test(window.location.port);
+        var backendBase = isFrontendDev ? "http://127.0.0.1:80" : window.location.origin;
         var api = document.getElementById("backend-api-link");
         var docs = document.getElementById("backend-docs-link");
-
         if (api) api.setAttribute("href", backendBase + "/aligner");
         if (docs) docs.setAttribute("href", backendBase + "/docs");
       })();
@@ -221,4 +184,3 @@
     <script type="module" src="/src/versionBadge.ts"></script>
   </body>
 </html>
-

@@ -5,6 +5,8 @@ import "./index.css";
 import "./projections";
 import GeoLifecycleManagerApp from "./geolifecycle/GeoLifecycleManagerApp";
 import type { Geometry } from "./types/brdr";
+// Shared look; keep this the last import so it overrides page styles.
+import "./theme.css";
 
 const DEFAULT_LINE: Geometry = {
   type: "LineString",

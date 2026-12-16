@@ -9,7 +9,7 @@ body,
 }
 
 body {
-  background: #eef2f1;
+  background: #eef0f2;
   color: #0f172a;
   font-family: "Segoe UI", "Aptos", sans-serif;
 }
@@ -18,13 +18,13 @@ body {
   display: inline-flex;
   width: fit-content;
   margin-bottom: 10px;
-  color: #0f766e;
+  color: #303f55;
   font-size: 12px;
   font-weight: 800;
   text-decoration: none;
 }
 
 .viewer-home-link:hover {
-  color: #115e59;
+  color: #283547;
   text-decoration: underline;
 }

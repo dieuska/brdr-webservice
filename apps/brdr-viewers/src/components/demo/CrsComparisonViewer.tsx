@@ -11,6 +11,7 @@ import MapView, { type DrawGeometryType, type MapLayerVisibility } from "../map/
 import { useBrdrState } from "../../state/useBrdrState";
 import type { Geometry } from "../../types/brdr";
 import { BRDR_CRS_31370 } from "../alignment/contracts";
+import { formatScore } from "../../utils/evaluationLabel";
 import {
   isAlignmentApplyMessage,
   isAlignmentReadyMessage,
@@ -182,9 +183,7 @@ export function CrsComparisonViewer() {
     currentStep,
     currentStepIsPrediction,
     currentStepPredictionScore,
-    values,
-    diffMetric,
-    stepIndex,
+    stepKey,
     loading,
     error,
   } = useBrdrState({
@@ -201,13 +200,6 @@ export function CrsComparisonViewer() {
     transformedArea !== null && alignedArea !== null
       ? transformedArea - alignedArea
       : null;
-  const currentDiffValue = values[stepIndex] ?? null;
-  const metricLabel = diffMetric === "area"
-    ? "Oppervlakteverschil"
-    : diffMetric === "length"
-      ? "Lengteverschil"
-      : "Verschil tot de referentie";
-  const metricUnit = diffMetric === "area" ? "m²" : diffMetric === "length" ? "m" : "punten";
 
   function handleGeometryChange(geometry: Geometry) {
     setInputGeometry(geometry);
@@ -282,15 +274,15 @@ export function CrsComparisonViewer() {
       <header className="crs-viewer-header">
         <div>
           <a className="viewer-home-link" href={import.meta.env.BASE_URL}>← Demo-overzicht</a>
-          <p className="crs-viewer-kicker">BRDR alignment viewer</p>
+          <p className="crs-viewer-kicker">CRS-conversie</p>
           <h1>Van Lambert 72 naar Lambert 2008 met BRDR</h1>
           <p className="crs-viewer-lede">
-            De geometrie ligt al correct op GRB in Lambert 72. Na conversie naar Lambert 2008 kunnen afrondingsverschillen op millimeterniveau ontstaan. BRDR stelt die laatste afwijking opnieuw af op de 3812-referentie.
+            De geometrie ligt al correct op GRB in Lambert 72. Na conversie naar Lambert 2008 kunnen afrondingsverschillen op millimeterniveau ontstaan. BRDR lijnt het resultaat opnieuw uit op het GRB in Lambert 2008, zodat het weer exact op de perceelsgrenzen ligt.
           </p>
         </div>
         <div className="crs-viewer-status" aria-live="polite">
           <span className={loading ? "status-dot is-loading" : "status-dot"} />
-          {loading ? "BRDR rekent" : error ? "Controleer de aanvraag" : "Resultaat beschikbaar"}
+          {loading ? "BRDR rekent…" : error ? "Controleer de aanvraag" : "Resultaat beschikbaar"}
         </div>
       </header>
 
@@ -333,7 +325,7 @@ export function CrsComparisonViewer() {
               onClick={openAlignmentMfe}
               disabled={!inputGeometry}
             >
-              BRDR aligneren in 31370
+              BRDR opnieuw uitvoeren in 31370
             </button>
           </div>
         </div>
@@ -380,7 +372,7 @@ export function CrsComparisonViewer() {
           </div>
           {currentStep && (
             <div className="crs-result-meta">
-              {currentStepIsPrediction ? "Beste voorspelling" : "BRDR-stap"} · score {currentStepPredictionScore.toFixed(3)}
+              {currentStepIsPrediction ? "Voorspelling" : "Tussenstap"} op {stepKey} m · betrouwbaarheid {formatScore(currentStepPredictionScore)}
             </div>
           )}
         </div>
@@ -389,19 +381,23 @@ export function CrsComparisonViewer() {
           <span><strong>Bron</strong> EPSG:31370</span>
           <span className="crs-summary-arrow">→</span>
           <span><strong>Doel</strong> EPSG:3812</span>
-          {currentDiffValue !== null && <span><strong>{metricLabel}</strong> {currentDiffValue.toFixed(diffMetric === "count" ? 0 : 2)} {metricUnit}</span>}
+          {transformationAlignmentAreaDifference !== null && (
+            <span>
+              <strong>Correctie door BRDR</strong> {Math.abs(transformationAlignmentAreaDifference).toFixed(2)} m² oppervlakte
+            </span>
+          )}
         </div>
         <div className="crs-result-grid">
-          <ResultMap title="Na transformatie" subtitle="Zonder BRDR-correctie — rood/groen toont de afwijking tegenover GRB" crs="EPSG:3812" geometry={transformedInput3812} step={currentStep} showDiffLayers={Boolean(currentStep)} loading={loading} inputGeometryStyle="yellow" emptyLabel="Nog geen transformatie beschikbaar" mapHint="Geel = transformatie · rood/groen = verschil met GRB" originalArea={originalArea} comparisonArea={transformationAlignmentAreaDifference} onMapReady={registerMap} />
-          <ResultMap title="Na BRDR-alignering" subtitle="Terug afgestemd op GRB — de geometrie volgt de perceelsrand" crs="EPSG:3812" geometry={aligned3812} loading={loading} inputGeometryStyle="blue" emptyLabel="Nog geen BRDR-resultaat" mapHint="Blauw = BRDR-resultaat · geen diff-overlay" originalArea={originalArea} comparisonArea={transformationAlignmentAreaDifference !== null ? -transformationAlignmentAreaDifference : null} onMapReady={registerMap} />
+          <ResultMap title="Na transformatie" subtitle="Zonder correctie: rood/groen toont de afwijking tegenover het GRB" crs="EPSG:3812" geometry={transformedInput3812} step={currentStep} showDiffLayers={Boolean(currentStep)} loading={loading} inputGeometryStyle="yellow" emptyLabel="Nog geen transformatie beschikbaar" mapHint="Geel = transformatie · rood/groen = verschil met GRB" originalArea={originalArea} comparisonArea={transformationAlignmentAreaDifference} onMapReady={registerMap} />
+          <ResultMap title="Na alignering met BRDR" subtitle="Terug afgestemd op het GRB: de geometrie volgt de perceelsrand" crs="EPSG:3812" geometry={aligned3812} loading={loading} inputGeometryStyle="blue" emptyLabel="Nog geen resultaat van BRDR" mapHint="Blauw = resultaat van BRDR" originalArea={originalArea} comparisonArea={transformationAlignmentAreaDifference !== null ? -transformationAlignmentAreaDifference : null} onMapReady={registerMap} />
         </div>
         <div className="crs-legend" aria-label="Legenda">
           <span><i className="crs-legend-swatch is-yellow" /> Gewone transformatie</span>
-          <span><i className="crs-legend-swatch is-blue" /> BRDR-resultaat</span>
+          <span><i className="crs-legend-swatch is-blue" /> Resultaat van BRDR</span>
           <span><i className="crs-legend-swatch is-reference" /> GRB-referentie</span>
-          <span><i className="crs-legend-swatch is-red" /> BRDR-diff min</span>
-          <span><i className="crs-legend-swatch is-green" /> BRDR-diff plus</span>
-          <span className="crs-legend-note">Links zie je de transformatieafwijking aan de dubbele rand; rechts controleert BRDR die afwijking tegen dezelfde GRB-referentie.</span>
+          <span><i className="crs-legend-swatch is-red" /> Verwijderd t.o.v. GRB</span>
+          <span><i className="crs-legend-swatch is-green" /> Toegevoegd t.o.v. GRB</span>
+          <span className="crs-legend-note">Links zie je de transformatieafwijking aan de dubbele rand; rechts heeft BRDR die afwijking weggewerkt tegen dezelfde GRB-referentie.</span>
         </div>
       </section>
     </main>
@@ -409,7 +405,7 @@ export function CrsComparisonViewer() {
         <div className="alignment-modal-backdrop">
           <div className="alignment-modal">
             <div className="alignment-modal-header">
-              <strong>BRDR alignering in EPSG:31370 (compact)</strong>
+              <strong>Alignering in EPSG:31370 (snel)</strong>
               <button
                 type="button"
                 className="alignment-close-button"
@@ -424,7 +420,7 @@ export function CrsComparisonViewer() {
             <div className="alignment-modal-body">
               <iframe
                 ref={alignmentFrameRef}
-                title="BRDR alignering in EPSG:31370"
+                title="Alignering in EPSG:31370"
                 className="alignment-mfe-frame"
                 src={alignmentMfeUrl}
                 sandbox="allow-scripts allow-same-origin"
@@ -454,14 +450,14 @@ export function DifferenceMap({ ordinaryGeometry, brdrGeometry, step, loading, o
       <div className="crs-difference-heading">
         <div>
           <h3>Millimeterverschil op de grens</h3>
-          <p>Geel = gewone conversie · blauw = BRDR-uitkomst · rood/groen = BRDR-diff. Zoom in op de perceelsrand.</p>
+          <p>Geel = gewone conversie · blauw = resultaat van BRDR · rood/groen = verschil met het GRB. Zoom in op de perceelsrand.</p>
         </div>
         <span className="crs-badge">OVERLAY · EPSG:3812</span>
       </div>
       <div className="crs-difference-controls">
         <span className="crs-control-label">Lagen</span>
         <label><input type="checkbox" checked={layerVisibility.input} onChange={() => toggleLayer("input")} /> gewone conversie</label>
-        <label><input type="checkbox" checked={layerVisibility.context} onChange={() => toggleLayer("context")} /> BRDR-resultaat</label>
+        <label><input type="checkbox" checked={layerVisibility.context} onChange={() => toggleLayer("context")} /> Resultaat van BRDR</label>
         <label><input type="checkbox" checked={layerVisibility.reference} onChange={() => toggleLayer("reference")} /> GRB-referentie</label>
         <label><input type="checkbox" checked={layerVisibility.brdrDiffMin} onChange={() => toggleLayer("brdrDiffMin")} /> diff min</label>
         <label><input type="checkbox" checked={layerVisibility.brdrDiffPlus} onChange={() => toggleLayer("brdrDiffPlus")} /> diff plus</label>

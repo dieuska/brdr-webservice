@@ -9,9 +9,11 @@ import MapView, { type MapGeometryItem } from "./components/map/MapView";
 import { BRDR_CRS_31370, BRDR_CRS_3812, type BrdrSupportedCrs } from "./components/alignment/contracts";
 import "./projections";
 import "./base.css";
-import { evaluationLabel } from "./utils/evaluationLabel";
+import { evaluationLabel, formatScore } from "./utils/evaluationLabel";
 import "../bulk-dossiers.css";
 import "ol/ol.css";
+// Shared look; keep this the last import so it overrides page styles.
+import "./theme.css";
 
 type DossierStatus = "pending" | "processing" | "unchanged" | "auto_aligned" | "review" | "not_processed" | "corrected" | "error";
 
@@ -58,8 +60,10 @@ interface DossierCandidate {
 
 type ResultMap = Record<string, DossierResult>;
 
-const BULK_BATCH_SIZE = 100;
-const MAX_PARALLEL_BATCHES = 5;
+// Small batches, two at a time: the progress counter moves every few seconds
+// instead of waiting a minute or more for the first batch of 100.
+const BULK_BATCH_SIZE = 25;
+const MAX_PARALLEL_BATCHES = 2;
 const BULK_GRB_TYPES = ["GRB - ADP - administratief perceel"];
 
 function businessId(feature: DossierFeature, index: number) {
@@ -121,14 +125,20 @@ function makeRequest(features: DossierFeature[], startIndex = 0, explicitIds?: s
 
 function getSelectedStep(response: BrdrResponse) {
   const keys = Object.keys(response.series).sort((a, b) => Number(a) - Number(b));
-  const predictedKey = keys.find((key) => response.predictions?.[key] === true);
+  // Preselect the most reliable prediction; on a tie, the smallest distance.
+  const predictedKey = keys
+    .filter((key) => response.predictions?.[key] === true)
+    .reduce<string | undefined>((best, key) => {
+      if (best === undefined) return key;
+      return (response.prediction_scores?.[key] ?? 0) > (response.prediction_scores?.[best] ?? 0) ? key : best;
+    }, undefined);
   const stepKey = predictedKey ?? keys[keys.length - 1];
   return stepKey ? { stepKey, step: response.series[stepKey] } : null;
 }
 
 function getDossierResult(response: BrdrResponse): DossierResult {
   const selected = getSelectedStep(response);
-  if (!selected) return { status: "error", error: "Geen BRDR-resultaat ontvangen." };
+  if (!selected) return { status: "error", error: "Geen resultaat van BRDR ontvangen." };
   // The number and distance of predictions determine the business status:
   // one at 0 m is unchanged, one above 0 m is automatically aligned, and
   // multiple predictions require a manual review.
@@ -373,10 +383,10 @@ function BulkMap({
         layerVisibility={bulkLayerVisibility}
       />
       {selectedResult?.status === "review" && selectedResult.candidates && selectedResult.candidates.length > 1 && <aside className="bulk-map-candidate-dock">
-        <strong>Predicties · nakijken</strong>
-        <span>Selecteer een predictie om de verschillen op de kaart te bekijken.</span>
-        <div className="bulk-map-candidate-list">{selectedResult.candidates.map((candidate) => <button key={candidate.stepKey} className={`bulk-map-candidate ${selectedResult.stepKey === candidate.stepKey ? "is-selected" : ""}`} onClick={() => onSelectCandidate(candidate.stepKey)}><span>{candidate.stepKey} m</span><small>{evaluationLabel(candidate.evaluation, "Predictie")}</small></button>)}</div>
-        <button className="bulk-map-mfe" onClick={onOpenAlignment}>Open in GRB-Aligner (by BRDR) voor verfijnde alignering</button>
+        <strong>Kies een voorstel</strong>
+        <span>BRDR vond meerdere mogelijke resultaten. Klik er een aan om het op de kaart te zien.</span>
+        <div className="bulk-map-candidate-list">{selectedResult.candidates.map((candidate) => <button key={candidate.stepKey} className={`bulk-map-candidate ${selectedResult.stepKey === candidate.stepKey ? "is-selected" : ""}`} onClick={() => onSelectCandidate(candidate.stepKey)}><span>{candidate.stepKey} m</span><small>{evaluationLabel(candidate.evaluation, "Voorspelling")}</small></button>)}</div>
+        <button className="bulk-map-mfe" onClick={onOpenAlignment}>Verfijn met de grafiek</button>
         {selectedResult.step?.result && <button className="bulk-map-accept" onClick={onAcceptCorrection}>Correctie accepteren</button>}
       </aside>}
       {bboxMode && <div
@@ -440,26 +450,30 @@ function DossierDetailPanel({
   const statusText = status === "unchanged"
     ? "De originele geometrie is onveranderd."
     : status === "auto_aligned"
-      ? "BRDR vond één automatische alignering."
+      ? "BRDR vond één stabiel resultaat en heeft het dossier automatisch uitgelijnd."
       : status === "review"
-        ? "Meerdere predicties gevonden: manueel nakijken."
+        ? "BRDR vond meerdere mogelijke resultaten. Kies er een en accepteer de correctie."
         : status === "not_processed"
-          ? "Er werd geen predictie gevonden."
+          ? "BRDR vond binnen 3 m geen stabiel resultaat."
           : status === "corrected"
             ? "De geometrie is manueel gecorrigeerd."
-            : "Dit dossier is nog niet geanalyseerd.";
+            : status === "processing"
+              ? "BRDR analyseert dit dossier nu."
+              : status === "error"
+                ? selectedResult?.error ?? "De analyse is mislukt."
+                : "Dit dossier is nog niet geanalyseerd.";
 
   return <section className="bulk-detail-ux">
     <div className="bulk-detail-ux-header">
       <div><span className="bulk-eyebrow">Dossier</span><h2>{selectedLabel ?? "—"}</h2></div>
       <button className="bulk-secondary" onClick={onClose}>Sluiten</button>
     </div>
-    <div className={`bulk-status-card is-${status ?? "pending"}`}><span>Analyse-status</span><strong>{statusLabel(status)}</strong><p>{statusText}</p>{selectedResult?.stepKey && <small>Gekozen relevant distance: <b>{selectedResult.stepKey} m</b></small>}</div>
-    <div className="bulk-detail-ux-actions">{!selectedResult && <button className="bulk-primary" onClick={onAnalyze}>Analyseer dit dossier</button>}<button className="bulk-secondary" onClick={onOpenAlignment}>Open in GRB-Aligner (by BRDR)</button>{selectedResult && <button className="bulk-secondary" onClick={onReset}>Herstel origineel</button>}{status === "review" && <button className="bulk-primary" onClick={onAccept}>Correctie accepteren</button>}</div>
-    {selectedResult?.response && <div className="bulk-ux-diff"><strong>BRDR-verschillen</strong><span><i className="diff-swatch diff-min" />brdr_diff_min</span><span><i className="diff-swatch diff-plus" />brdr_diff_plus</span><em>Score 0 m: {selectedResult.diff?.toFixed(2) ?? "—"}</em></div>}
-    {selectedResult?.candidates && selectedResult.candidates.length > 0 && <div className="bulk-ux-candidates"><strong>Predicties</strong><span>Kies een resultaat voor de kaart.</span>{selectedResult.candidates.map((candidate) => <button key={candidate.stepKey} className={selectedResult.stepKey === candidate.stepKey ? "is-selected" : ""} onClick={() => onSelectCandidate(candidate.stepKey)}><b>{candidate.stepKey} m</b><small>{evaluationLabel(candidate.evaluation, "Predictie")}</small>{candidate.score !== undefined && <em>{candidate.score.toFixed(1)}%</em>}</button>)}</div>}
+    <div className={`bulk-status-card is-${status ?? "pending"}`}><span>Analyse-status</span><strong>{statusLabel(status)}</strong><p>{statusText}</p>{selectedResult?.stepKey && status !== "not_processed" && <small>Gekozen relevante afstand: <b>{selectedResult.stepKey} m</b></small>}</div>
+    <div className="bulk-detail-ux-actions">{!selectedResult && <button className="bulk-primary" onClick={onAnalyze}>Analyseer dit dossier</button>}<button className="bulk-secondary" onClick={onOpenAlignment}>Verfijn met grafiek</button>{selectedResult && <button className="bulk-secondary" onClick={onReset}>Herstel origineel</button>}{status === "review" && <button className="bulk-primary" onClick={onAccept}>Correctie accepteren</button>}</div>
+    {selectedResult?.response && <div className="bulk-ux-diff"><strong>Verschil met het origineel</strong><span><i className="diff-swatch diff-min" />valt weg</span><span><i className="diff-swatch diff-plus" />komt erbij</span>{selectedResult.stepKey && selectedResult.response.diffs?.[selectedResult.stepKey] !== undefined && <em>{selectedResult.response.diffs[selectedResult.stepKey].toFixed(2)} m² bij {selectedResult.stepKey} m</em>}</div>}
+    {selectedResult?.candidates && selectedResult.candidates.length > 0 && <div className="bulk-ux-candidates"><strong>Voorspellingen</strong><span>Kies een resultaat om het op de kaart te zien.</span>{selectedResult.candidates.map((candidate) => <button key={candidate.stepKey} className={selectedResult.stepKey === candidate.stepKey ? "is-selected" : ""} onClick={() => onSelectCandidate(candidate.stepKey)}><b>{candidate.stepKey} m</b><small>{evaluationLabel(candidate.evaluation, "Voorspelling")}</small>{candidate.score !== undefined && <em>{formatScore(candidate.score)}</em>}</button>)}</div>}
     {selectedFeature && <details className="bulk-detail-disclosure"><summary>Dossierattributen</summary><dl>{Object.entries(selectedFeature.properties ?? {}).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{typeof value === "object" ? JSON.stringify(value) : String(value ?? "—")}</dd></div>)}</dl></details>}
-    {selectedResult?.response && <details className="bulk-detail-disclosure"><summary>BRDR-metadata</summary>{metadata ? <pre>{JSON.stringify(metadata, null, 2)}</pre> : <p className="bulk-detail-no-metadata">De BRDR-response bevat geen metadata voor dit resultaat.</p>}</details>}
+    {selectedResult?.response && <details className="bulk-detail-disclosure"><summary>Technische metadata (BRDR)</summary>{metadata ? <pre>{JSON.stringify(metadata, null, 2)}</pre> : <p className="bulk-detail-no-metadata">Het antwoord van BRDR bevat geen metadata voor dit resultaat.</p>}</details>}
   </section>;
 }
 
@@ -599,7 +613,7 @@ function BulkDossiersApp() {
               status: "corrected",
               metadata: {
                 ...(currentResult?.metadata ?? {}),
-                source: "GRB-Aligner (by BRDR)",
+                source: "BRDR (verfijnd met grafiek)",
                 correction_type: "manual_alignment",
                 corrected_at: new Date().toISOString(),
               },
@@ -716,13 +730,6 @@ function BulkDossiersApp() {
     setError(null);
     setProgress(0);
     setAnalysisTotal(dossiersToAnalyze.length);
-    setResults((current) => ({
-      ...current,
-      ...Object.fromEntries(dossiersToAnalyze.map((feature) => {
-        const index = dossiers.indexOf(feature);
-        return [dossierId(feature, index), { status: "processing" as DossierStatus }];
-      })),
-    }));
     const batches: Array<{ features: DossierFeature[]; originalIndexes: number[] }> = [];
     for (let startIndex = 0; startIndex < dossiersToAnalyze.length; startIndex += BULK_BATCH_SIZE) {
       const features = dossiersToAnalyze.slice(startIndex, startIndex + BULK_BATCH_SIZE);
@@ -737,8 +744,12 @@ function BulkDossiersApp() {
         const batchIndex = nextBatchIndex++;
         const batch = batches[batchIndex];
         if (!batch) return;
+        const batchIds = batch.originalIndexes.map((index) => dossierId(dossiers[index], index));
+        setResults((current) => ({
+          ...current,
+          ...Object.fromEntries(batchIds.map((id) => [id, { status: "processing" as DossierStatus }])),
+        }));
         try {
-          const batchIds = batch.originalIndexes.map((index) => dossierId(dossiers[index], index));
           const response = await fetchBrdrBulkResponse(
             makeRequest(batch.features, 0, batchIds, mapCrs),
             { includeMetadata: true },
@@ -837,8 +848,8 @@ function BulkDossiersApp() {
   return (
     <div className="bulk-page">
       <header className="bulk-header">
-        <div><a href="./index.html" className="bulk-back">← Alle demo's</a><p className="bulk-eyebrow">BRDR bulk alignment</p><h1>Batchverwerking van dossiers.</h1><p className="bulk-intro">Controleer in bulk welke dossiergeometrieën overeenkomen met het huidige GRB-perceel. Deze demo is ingesteld op een analysebereik tot 3 meter; BRDR kan ook met een groter bereik worden geconfigureerd. De verwerking verloopt in batches van 100 dossiers, met maximaal 5 batches tegelijk.</p><p className="bulk-header-crs">Actief coordinate reference system: <strong>{mapCrs}</strong> · {mapCrs === BRDR_CRS_3812 ? "Lambert 2008" : "Lambert 72"}</p></div>
-        <div className="bulk-header-actions"><button className="bulk-primary" onClick={runBulkAnalysis} disabled={running || loadingData || !analyzableDossiers.length}>{running ? `Bezig · ${progress}/${analysisTotal}` : analyzableDossiers.length ? bboxExtent ? `Analyseer nieuwe dossiers (${analyzableDossiers.length})` : `Analyseer nieuwe dossiers (${analyzableDossiers.length})` : "Alles geanalyseerd"}</button><button className="bulk-secondary" onClick={bboxMode ? cancelBboxSelection : startBboxSelection} disabled={running || loadingData}>{bboxMode ? "Annuleer bbox-selectie" : bboxExtent ? `Nieuwe bbox (${analysisDossiers.length} dossiers)` : "Selecteer via bbox"}</button><button className="bulk-secondary" onClick={exportResults} disabled={!counts.processed}>Exporteer resultaat</button></div>
+        <div><a href="./index.html" className="bulk-back">← Alle demo's</a><p className="bulk-eyebrow">Batchverwerking</p><h1>Honderden dossiers tegelijk controleren</h1><p className="bulk-intro">BRDR vergelijkt elke dossiergeometrie met het actuele GRB-perceel en zoekt tot 3 m ver naar een stabiele aansluiting. Wat al klopt, blijft <strong>onveranderd</strong>; met één duidelijk resultaat wordt het dossier <strong>automatisch uitgelijnd</strong>; bij twijfel komt het bij <strong>nakijken</strong> terecht.</p><p className="bulk-header-crs">Coördinatenstelsel: <strong>{mapCrs}</strong> · {mapCrs === BRDR_CRS_3812 ? "Lambert 2008" : "Lambert 72"}</p></div>
+        <div className="bulk-header-actions"><button className="bulk-primary" onClick={runBulkAnalysis} disabled={running || loadingData || !analyzableDossiers.length}>{running ? `Bezig · ${progress} van ${analysisTotal}` : analyzableDossiers.length ? bboxExtent ? `Analyseer nieuwe dossiers (${analyzableDossiers.length})` : `Analyseer nieuwe dossiers (${analyzableDossiers.length})` : "Alles geanalyseerd"}</button><button className="bulk-secondary" onClick={bboxMode ? cancelBboxSelection : startBboxSelection} disabled={running || loadingData}>{bboxMode ? "Annuleer gebiedsselectie" : bboxExtent ? `Nieuw gebied (${analysisDossiers.length} dossiers)` : "Selecteer een gebied"}</button><button className="bulk-secondary" onClick={exportResults} disabled={!counts.processed}>Exporteer resultaat</button></div>
       </header>
       {error && <div className="bulk-alert">{error}</div>}
       <section
@@ -854,11 +865,11 @@ function BulkDossiersApp() {
       <section className="bulk-stats" aria-label="Batchstatus"><div><strong>{dossiers.length || "—"}</strong><span>Dossiers geladen</span></div><div className="is-pending"><strong>{counts.pending}</strong><span>Niet geanalyseerd</span></div><div className="is-unchanged"><strong>{counts.unchanged}</strong><span>Onveranderd</span></div><div className="is-auto-aligned"><strong>{counts.autoAligned}</strong><span>Automatisch gealigneerd</span></div><div className="is-review"><strong>{counts.review}</strong><span>Nakijken</span></div><div className="is-not-processed"><strong>{counts.notProcessed}</strong><span>Niet verwerkt</span></div><div className="bulk-progress-group"><div className="bulk-progress"><span style={{ width: analysisTotal ? `${(progress / analysisTotal) * 100}%` : "0%" }} /></div><span className="bulk-timer" aria-live="polite">{running ? `Verwerking ${formatDuration(elapsedMilliseconds)}` : progress > 0 ? `Totale tijd ${formatDuration(elapsedMilliseconds)}` : "Klaar om te starten"}</span></div></section>
       <main className="bulk-content">
         <section className="bulk-map-panel"><div className="bulk-panel-heading"><div><h2>Dossierkaart</h2><p>{bboxMode ? "Sleep met de muis een rechthoek over de kaart en laat los om de bbox vast te zetten." : bboxExtent ? `${bboxSelection.length} dossiers geselecteerd binnen bbox.` : "Klik op een dossier voor details. De referentiekaart toont het actuele GRB."}</p></div><div className="bulk-legend"><span><i className="legend-dot is-unchanged" />Onveranderd</span><span><i className="legend-dot is-auto-aligned" />Automatisch gealigneerd</span><span><i className="legend-dot is-review" />Nakijken</span><span><i className="legend-dot is-not-processed" />Niet verwerkt</span></div></div><div className="bulk-map"><BulkMap dossiers={filteredDossiers} results={results} selectedId={selectedId} selectedGeometry={selectedResult?.status === "corrected" && selectedResult.step?.result ? selectedResult.step.result : selectedFeature?.geometry ?? null} selectedResult={selectedResult} onSelect={selectDossier} onSelectCandidate={selectCandidate} onAcceptCorrection={acceptCorrection} onOpenAlignment={openAlignmentMfe} fitRequestToken={fitRequestToken} fitContextRequestToken={fitContextRequestToken} bboxMode={bboxMode} onBboxSelected={handleBboxSelected} clearBboxToken={clearBboxToken} />{loadingData && <div className="bulk-map-loading">Dossiers laden…</div>}</div></section>
-        <aside className="bulk-list-panel"><div className="bulk-left-overview"><div className="bulk-left-overview-title"><strong>Bulkoverzicht</strong><span>{counts.processed} / {analysisTotal || dossiers.length} verwerkt</span></div><div className="bulk-left-progress"><span style={{ width: analysisTotal ? `${(progress / analysisTotal) * 100}%` : "0%" }} /></div><div className="bulk-left-counts"><span className="is-pending"><strong>{counts.pending}</strong>Niet geanalyseerd</span><span className="is-unchanged"><strong>{counts.unchanged}</strong>Onveranderd</span><span className="is-auto-aligned"><strong>{counts.autoAligned}</strong>Auto</span><span className="is-review"><strong>{counts.review}</strong>Nakijken</span><span className="is-not-processed"><strong>{counts.notProcessed}</strong>Niet verwerkt</span><span className="is-corrected"><strong>{counts.corrected}</strong>Gecorrigeerd</span></div><span className="bulk-left-timer">{running ? `Verwerking ${formatDuration(elapsedMilliseconds)}` : progress > 0 ? `Totale tijd ${formatDuration(elapsedMilliseconds)}` : "Klaar om te starten"}</span></div><div className="bulk-panel-heading bulk-list-heading"><div><h2>Dossiers</h2><p>{filteredDossiers.length} van {dossiers.length} zichtbaar</p></div><select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} aria-label="Filter dossiers"><option value="all">Alle dossiers</option><option value="pending">Niet geanalyseerd</option><option value="unchanged">Onveranderd</option><option value="auto_aligned">Automatisch gealigneerd</option><option value="review">Nakijken</option><option value="not_processed">Niet verwerkt</option><option value="corrected">Gecorrigeerd</option></select></div><div className="bulk-list">{filteredDossiers.map((feature) => { const index = dossiers.indexOf(feature); const id = dossierId(feature, index); const result = results[id]; return <button key={id} className={`dossier-row ${selectedId === id ? "is-selected" : ""}`} onClick={() => selectDossier(id)}><span className={`dossier-status-dot ${result?.status ?? "pending"}`} /><span className="dossier-row-main"><strong>{businessId(feature, index)}</strong><small>{feature.properties?.dossierstatus ?? "Status onbekend"}</small></span><span className="dossier-row-result">{statusLabel(result?.status)}</span></button>; })}</div></aside>
+        <aside className="bulk-list-panel"><div className="bulk-left-overview"><div className="bulk-left-overview-title"><strong>Bulkoverzicht</strong><span>{counts.processed} / {analysisTotal || dossiers.length} verwerkt</span></div><div className="bulk-left-progress"><span style={{ width: analysisTotal ? `${(progress / analysisTotal) * 100}%` : "0%" }} /></div><div className="bulk-left-counts"><span className="is-pending"><strong>{counts.pending}</strong>Niet geanalyseerd</span><span className="is-unchanged"><strong>{counts.unchanged}</strong>Onveranderd</span><span className="is-auto-aligned"><strong>{counts.autoAligned}</strong>Automatisch</span><span className="is-review"><strong>{counts.review}</strong>Nakijken</span><span className="is-not-processed"><strong>{counts.notProcessed}</strong>Niet verwerkt</span><span className="is-corrected"><strong>{counts.corrected}</strong>Gecorrigeerd</span></div><span className="bulk-left-timer">{running ? `Verwerking ${formatDuration(elapsedMilliseconds)}` : progress > 0 ? `Totale tijd ${formatDuration(elapsedMilliseconds)}` : "Klaar om te starten"}</span></div><div className="bulk-panel-heading bulk-list-heading"><div><h2>Dossiers</h2><p>{filteredDossiers.length} van {dossiers.length} zichtbaar</p></div><select value={filter} onChange={(event) => setFilter(event.target.value as typeof filter)} aria-label="Filter dossiers"><option value="all">Alle dossiers</option><option value="pending">Niet geanalyseerd</option><option value="unchanged">Onveranderd</option><option value="auto_aligned">Automatisch gealigneerd</option><option value="review">Nakijken</option><option value="not_processed">Niet verwerkt</option><option value="corrected">Gecorrigeerd</option></select></div><div className="bulk-list">{filteredDossiers.map((feature) => { const index = dossiers.indexOf(feature); const id = dossierId(feature, index); const result = results[id]; return <button key={id} className={`dossier-row ${selectedId === id ? "is-selected" : ""}`} onClick={() => selectDossier(id)}><span className={`dossier-status-dot ${result?.status ?? "pending"}`} /><span className="dossier-row-main"><strong>{businessId(feature, index)}</strong><small>{feature.properties?.dossierstatus ?? "Status onbekend"}</small></span><span className="dossier-row-result">{statusLabel(result?.status)}</span></button>; })}</div></aside>
       </main>
-      <section className={`bulk-detail ${detailOpen ? "" : "is-collapsed"}`}><div className="bulk-detail-header"><div><p className="bulk-eyebrow">Geselecteerd dossier</p><h2>{selectedId ?? "Selecteer een dossier"}</h2>{selectedFeature && <p>{selectedFeature.properties?.dossierstatus ?? "Geen dossierstatus"}</p>}</div><div className="bulk-detail-actions">{selectedFeature && <button className="bulk-secondary" onClick={openAlignmentMfe}>Open in GRB MFE</button>}{selectedResult && <button className="bulk-secondary" onClick={resetSelectedDossier}>Herstel origineel</button>}{selectedResult?.status === "review" && <button className="bulk-primary" onClick={acceptCorrection}>Correctie accepteren</button>}<button className="bulk-secondary" onClick={() => setDetailOpen(false)} aria-label="Sluit dossierdetail">Sluiten</button></div></div>{selectedFeature && <details className="bulk-detail-disclosure"><summary>Dossierattributen</summary><dl>{Object.entries(dossierProperties).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{typeof value === "object" ? JSON.stringify(value) : String(value ?? "—")}</dd></div>)}</dl></details>}{selectedMetadata && <details className="bulk-detail-disclosure"><summary>BRDR-metadata</summary><pre>{JSON.stringify(selectedMetadata, null, 2)}</pre></details>}{selectedResult?.response && <div className="bulk-detail-grid"><div><strong>{statusLabel(selectedResult.status)}</strong><p>De rode en groene vlakken tonen altijd de effectieve <code>brdr_diff_min</code> en <code>brdr_diff_plus</code> uit de BRDR-response.</p><div className="bulk-diff-legend"><span><i className="diff-swatch diff-min" />brdr_diff_min · verwijderd/afgetrokken</span><span><i className="diff-swatch diff-plus" />brdr_diff_plus · toegevoegd</span></div></div><div className="bulk-detail-metric"><span>Verschilscore op 0 m</span><strong>{selectedResult.diff?.toFixed(2) ?? "—"}</strong><small>BRDR-evaluatie op relevant distance 0 m</small></div></div>}{selectedResult?.candidates && selectedResult.candidates.length > 0 && <div className="bulk-candidates"><div><strong>BRDR-predicties</strong><span>Kies een kandidaat om de afwijking en correctie te bekijken.</span></div><div className="bulk-candidate-list">{selectedResult.candidates.map((candidate) => <button key={candidate.stepKey} className={`bulk-candidate ${selectedResult.stepKey === candidate.stepKey ? "is-selected" : ""}`} onClick={() => selectCandidate(candidate.stepKey)}><span><strong>{candidate.stepKey} m</strong><small>{evaluationLabel(candidate.evaluation, "Predictie")}</small></span><em>{candidate.score !== undefined ? `${candidate.score.toFixed(1)}%` : "—"}</em></button>)}</div></div>}{selectedResult?.status === "unchanged" && <p className="bulk-success">Onveranderd: één predictie op relevant distance 0 m.</p>}{selectedResult?.status === "auto_aligned" && <p className="bulk-auto-aligned">Automatisch gealigneerd: één predictie op een hogere relevant distance.</p>}{selectedResult?.status === "review" && <p className="bulk-review">Meerdere predicties gevonden. Dit dossier moet nagekeken worden.</p>}{selectedResult?.status === "not_processed" && <p className="bulk-not-processed">Geen predictie gevonden. Dit dossier is niet verwerkt.</p>}{selectedResult?.status === "corrected" && <p className="bulk-corrected">Correctie handmatig geaccepteerd. Dit dossier wordt als gecorrigeerd gemarkeerd en kan worden geëxporteerd.</p>}{selectedResult?.status === "error" && <p className="bulk-error">{selectedResult.error}</p>}{!selectedResult && <p className="bulk-empty">Start de batchanalyse om voor dit dossier een BRDR-resultaat te berekenen.</p>}</section>
+      <section className={`bulk-detail ${detailOpen ? "" : "is-collapsed"}`}><div className="bulk-detail-header"><div><p className="bulk-eyebrow">Geselecteerd dossier</p><h2>{selectedId ?? "Selecteer een dossier"}</h2>{selectedFeature && <p>{selectedFeature.properties?.dossierstatus ?? "Geen dossierstatus"}</p>}</div><div className="bulk-detail-actions">{selectedFeature && <button className="bulk-secondary" onClick={openAlignmentMfe}>Verfijn met grafiek</button>}{selectedResult && <button className="bulk-secondary" onClick={resetSelectedDossier}>Herstel origineel</button>}{selectedResult?.status === "review" && <button className="bulk-primary" onClick={acceptCorrection}>Correctie accepteren</button>}<button className="bulk-secondary" onClick={() => setDetailOpen(false)} aria-label="Sluit dossierdetail">Sluiten</button></div></div>{selectedFeature && <details className="bulk-detail-disclosure"><summary>Dossierattributen</summary><dl>{Object.entries(dossierProperties).map(([key, value]) => <div key={key}><dt>{key}</dt><dd>{typeof value === "object" ? JSON.stringify(value) : String(value ?? "—")}</dd></div>)}</dl></details>}{selectedMetadata && <details className="bulk-detail-disclosure"><summary>Technische metadata (BRDR)</summary><pre>{JSON.stringify(selectedMetadata, null, 2)}</pre></details>}{selectedResult?.response && <div className="bulk-detail-grid"><div><strong>{statusLabel(selectedResult.status)}</strong><p>Rood toont wat BRDR van het origineel weghaalt, groen wat erbij komt.</p><div className="bulk-diff-legend"><span><i className="diff-swatch diff-min" />valt weg</span><span><i className="diff-swatch diff-plus" />komt erbij</span></div></div><div className="bulk-detail-metric"><span>Verschilscore op 0 m</span><strong>{selectedResult.diff?.toFixed(2) ?? "—"}</strong><small>verschil bij relevante afstand 0 m</small></div></div>}{selectedResult?.candidates && selectedResult.candidates.length > 0 && <div className="bulk-candidates"><div><strong>Voorspellingen</strong><span>Kies een voorstel om de afwijking en correctie te bekijken.</span></div><div className="bulk-candidate-list">{selectedResult.candidates.map((candidate) => <button key={candidate.stepKey} className={`bulk-candidate ${selectedResult.stepKey === candidate.stepKey ? "is-selected" : ""}`} onClick={() => selectCandidate(candidate.stepKey)}><span><strong>{candidate.stepKey} m</strong><small>{evaluationLabel(candidate.evaluation, "Voorspelling")}</small></span><em>{candidate.score !== undefined ? formatScore(candidate.score) : "—"}</em></button>)}</div></div>}{selectedResult?.status === "unchanged" && <p className="bulk-success">Onveranderd: BRDR vond één stabiel resultaat op 0 m.</p>}{selectedResult?.status === "auto_aligned" && <p className="bulk-auto-aligned">Automatisch uitgelijnd: BRDR vond één stabiel resultaat op een grotere afstand.</p>}{selectedResult?.status === "review" && <p className="bulk-review">BRDR vond meerdere mogelijke resultaten. Dit dossier moet nagekeken worden.</p>}{selectedResult?.status === "not_processed" && <p className="bulk-not-processed">BRDR vond geen stabiel resultaat. Dit dossier is niet verwerkt.</p>}{selectedResult?.status === "corrected" && <p className="bulk-corrected">Correctie handmatig geaccepteerd. Dit dossier wordt als gecorrigeerd gemarkeerd en kan worden geëxporteerd.</p>}{selectedResult?.status === "error" && <p className="bulk-error">{selectedResult.error}</p>}{!selectedResult && <p className="bulk-empty">Start de batchanalyse om voor dit dossier een BRDR-resultaat te berekenen.</p>}</section>
       <DossierDetailPanel open={detailOpen} selectedLabel={selectedBusinessId} selectedFeature={selectedFeature} selectedResult={selectedResult} onOpenAlignment={openAlignmentMfe} onReset={resetSelectedDossier} onAccept={acceptCorrection} onClose={() => setDetailOpen(false)} onSelectCandidate={selectCandidate} onAnalyze={analyzeSelectedDossier} />
-      {mfeOpen && <div className="bulk-mfe-modal" role="dialog" aria-modal="true" aria-label="GRB-Aligner (by BRDR)"><div className="bulk-mfe-dialog"><div className="bulk-mfe-dialog-header"><div><strong>Verfijnde alignering in GRB-Aligner (by BRDR)</strong><span>{selectedBusinessId ?? selectedId}</span></div><button className="bulk-secondary" onClick={() => { setMfeOpen(false); setMfeReady(false); }}>Sluiten</button></div><iframe ref={mfeFrameRef} title="GRB-Aligner (by BRDR)" src={alignmentMfeUrl} /></div></div>}
+      {mfeOpen && <div className="bulk-mfe-modal" role="dialog" aria-modal="true" aria-label="Verfijnen met grafiek"><div className="bulk-mfe-dialog"><div className="bulk-mfe-dialog-header"><div><strong>Verfijnen met grafiek</strong><span>{selectedBusinessId ?? selectedId}</span></div><button className="bulk-secondary" onClick={() => { setMfeOpen(false); setMfeReady(false); }}>Sluiten</button></div><iframe ref={mfeFrameRef} title="Verfijnen met grafiek" src={alignmentMfeUrl} /></div></div>}
     </div>
   );
 }

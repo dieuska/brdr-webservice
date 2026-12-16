@@ -5,7 +5,27 @@
  */
 
 :root {
-  --brdr-focus: #0f766e;
+  /* Design tokens (dark chrome + light work surfaces, one yellow accent). */
+  --brdr-font: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Helvetica Neue", Arial, sans-serif;
+  --brdr-ink: #0f141b;          /* dark chrome background */
+  --brdr-ink-2: #18202b;        /* dark panels */
+  --brdr-ink-line: #2a3442;     /* borders on dark */
+  --brdr-on-ink: #e6edf3;       /* text on dark */
+  --brdr-on-ink-muted: #8b98a8;
+  --brdr-accent: #f5c518;       /* yellow accent */
+  --brdr-accent-hover: #ffd43b;
+  --brdr-accent-ink: #111111;   /* text on accent */
+  --brdr-accent-soft: #fff8db;  /* selected/highlight background on light */
+  --brdr-bg: #f3f5f8;           /* light page background */
+  --brdr-surface: #ffffff;
+  --brdr-line: #e2e6ec;
+  --brdr-text: #0f172a;
+  --brdr-text-muted: #5b6676;
+  --brdr-radius: 12px;
+  --brdr-shadow: 0 1px 2px rgba(15, 20, 27, 0.06), 0 8px 24px rgba(15, 20, 27, 0.06);
+  --brdr-header-h: 0px;         /* set to the real height when the site header is shown */
+
+  --brdr-focus: #c99a00;
   --brdr-touch-target: 44px;
   --brdr-mobile-breakpoint: 900px; /* keep in sync with the media queries below */
 }
@@ -88,5 +108,204 @@ body {
   #root {
     height: auto;
     min-height: 100%;
+  }
+}
+
+/* ---------------------------------------------------------------------------
+   Site header (rendered by siteHeader.ts on every non-embedded page).
+   --------------------------------------------------------------------------- */
+html.has-site-header {
+  --brdr-header-h: 52px;
+}
+
+html.has-site-header body {
+  box-sizing: border-box;
+  padding-top: var(--brdr-header-h);
+}
+
+.brdr-site-header {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 2147482000;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  height: var(--brdr-header-h, 52px);
+  padding: 0 clamp(12px, 2.4vw, 28px);
+  box-sizing: border-box;
+  background: var(--brdr-ink);
+  border-bottom: 1px solid var(--brdr-ink-line);
+  color: var(--brdr-on-ink);
+  font: 14px/1.3 var(--brdr-font);
+}
+
+.brdr-site-header a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.brdr-site-brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-weight: 700;
+  font-size: 15px;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+}
+
+.brdr-site-brand img {
+  display: block;
+  width: 22px;
+  height: 22px;
+}
+
+.brdr-site-title {
+  min-width: 0;
+  overflow: hidden;
+  padding-left: 14px;
+  border-left: 1px solid var(--brdr-ink-line);
+  color: var(--brdr-on-ink-muted);
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.brdr-site-spacer {
+  flex: 1;
+}
+
+.brdr-site-menu {
+  position: relative;
+}
+
+.brdr-site-menu > summary {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 7px 12px;
+  border: 1px solid var(--brdr-ink-line);
+  border-radius: 8px;
+  background: var(--brdr-ink-2);
+  list-style: none;
+  font-weight: 600;
+  font-size: 13px;
+}
+
+.brdr-site-menu > summary::-webkit-details-marker {
+  display: none;
+}
+
+.brdr-site-menu > summary::after {
+  content: "";
+  width: 6px;
+  height: 6px;
+  margin-top: -3px;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.7;
+}
+
+.brdr-site-menu[open] > summary,
+.brdr-site-menu > summary:hover {
+  border-color: #3b475a;
+  background: #202a37;
+}
+
+.brdr-site-menu-panel {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 8px);
+  width: min(340px, calc(100vw - 24px));
+  max-height: calc(100vh - var(--brdr-header-h) - 24px);
+  overflow: auto;
+  padding: 6px;
+  border: 1px solid var(--brdr-ink-line);
+  border-radius: 12px;
+  background: var(--brdr-ink-2);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45);
+}
+
+.brdr-site-menu-panel h3 {
+  margin: 8px 10px 4px;
+  color: var(--brdr-on-ink-muted);
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.brdr-site-menu-panel a {
+  display: block;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+.brdr-site-menu-panel a small {
+  display: block;
+  margin-top: 1px;
+  color: var(--brdr-on-ink-muted);
+  font-size: 12px;
+}
+
+.brdr-site-menu-panel a:hover,
+.brdr-site-menu-panel a:focus-visible {
+  background: #232e3c;
+}
+
+.brdr-site-menu-panel a[aria-current="page"] {
+  background: rgba(245, 197, 24, 0.12);
+  box-shadow: inset 3px 0 0 var(--brdr-accent);
+}
+
+.brdr-site-version {
+  padding: 4px 8px;
+  border: 1px solid var(--brdr-ink-line);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--brdr-on-ink-muted);
+  font: 12px/1.4 var(--brdr-font);
+  cursor: copy;
+  white-space: nowrap;
+}
+
+.brdr-site-version.is-mismatch {
+  border-color: var(--brdr-accent);
+  color: var(--brdr-accent);
+}
+
+.brdr-site-user {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--brdr-on-ink-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.brdr-site-user a {
+  color: var(--brdr-on-ink);
+  font-weight: 600;
+}
+
+.brdr-site-user a:hover {
+  color: var(--brdr-accent);
+}
+
+/* The header's menu replaces the per-page "back to overview" links. */
+html.has-site-header .viewer-home-link {
+  display: none;
+}
+
+@media (max-width: 700px) {
+  .brdr-site-title,
+  .brdr-site-user span {
+    display: none;
+  }
+}
+
+@media (max-width: 420px) {
+  .brdr-site-version {
+    display: none;
   }
 }

@@ -499,7 +499,7 @@ function LifecycleMapPane({
                 </span>
               ))
             ) : (
-              <span className="lifecycle-chip">geen CAPAKEYs</span>
+              <span className="lifecycle-chip">geen percelen</span>
             )}
           </div>
         </div>
@@ -515,7 +515,7 @@ function LifecycleMapPane({
                   </span>
                 ))
             ) : (
-              <span className="lifecycle-chip">geen extra CAPAKEYs</span>
+              <span className="lifecycle-chip">geen verschil</span>
             )}
             {compareItems.filter((item) => !impactCapakeys.has(capakeyFromImpactItem(item))).length > 0 &&
               compareItems
@@ -597,13 +597,13 @@ export function GeoLifecycleMap({
       {loading && (
         <div className="lifecycle-map-loading" role="status">
           <span className="lifecycle-map-loading-spinner" aria-hidden="true" />
-          <span>BRDR verwerkt de nieuwe lifecycle-stap…</span>
+          <span>BRDR rekent de volgende stap…</span>
         </div>
       )}
       {variant === "source" && (
       <LifecycleMapPane
-        title="Originele geometrie"
-        subtitle="Startpunt van de demo, vóór lifecycle-beheer."
+        title="Op de kaart"
+        subtitle="Teken een nieuwe geometrie of kies een voorbeeld."
         referenceSource={referenceSource}
         showReferenceLayer={showReferenceLayer}
         showGrbBackground={showGrbBackground}
@@ -612,9 +612,9 @@ export function GeoLifecycleMap({
         secondaryGeometry={draftGeometry}
         primaryStyle={originalStyle}
         secondaryStyle={draftStyle}
-        primaryLabel="Blauw = originele geometrie"
-        secondaryLabel="Oranje = nieuwe draft"
-        impactTitle="Originele geometrie"
+        primaryLabel="Blauwe stippellijn = origineel"
+        secondaryLabel="Oranje = je geometrie (concept)"
+        impactTitle="Geraakte percelen"
         impactItems={unmanagedImpactItems}
         impactContextLabel={impactContextLabel}
         compareTitle="beheerd"
@@ -628,8 +628,8 @@ export function GeoLifecycleMap({
       )}
       {variant === "managed" && (
       <LifecycleMapPane
-        title="Beheerde geometrie"
-        subtitle="Resultaat van lifecycle-beheer en eventuele BRDR-kandidaat."
+        title="Op de kaart"
+        subtitle="De vastgelegde baseline en, als die er is, een nieuw voorstel van BRDR."
         referenceSource={referenceSource}
         showReferenceLayer={showReferenceLayer}
         showGrbBackground={showGrbBackground}
@@ -638,9 +638,9 @@ export function GeoLifecycleMap({
         secondaryGeometry={proposalGeometry}
         primaryStyle={managedStyle}
         secondaryStyle={proposalStyle}
-        primaryLabel="Groen = beheerde baseline"
-        secondaryLabel="Rood = BRDR-voorstel"
-        impactTitle="Beheerd"
+        primaryLabel="Groen = vastgelegde baseline"
+        secondaryLabel="Rood = voorstel van BRDR"
+        impactTitle="Geraakte percelen"
         impactItems={managedImpactItems}
         impactContextLabel={impactContextLabel}
         compareTitle="onbeheerd"

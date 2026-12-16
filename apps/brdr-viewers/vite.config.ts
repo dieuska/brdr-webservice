@@ -40,6 +40,9 @@ const apiProxy = {
   "/adpf": apiTarget,
   "/aligner": apiTarget,
   "/version": apiTarget,
+  "/login": apiTarget,
+  "/logout": apiTarget,
+  "/auth": apiTarget,
 };
 
 const redirectViewer: Connect.NextHandleFunction = (req, res, next) => {

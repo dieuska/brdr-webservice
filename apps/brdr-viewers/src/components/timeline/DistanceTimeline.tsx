@@ -6,6 +6,10 @@ interface Props {
   predictionFlags: boolean[];
   activeIndex: number;
   onStepChange: (index: number) => void;
+  /** Relevant distance per step (e.g. "0.0", "0.2"), used for the x-axis labels. */
+  stepLabels?: string[];
+  /** What the y-axis shows, e.g. "verschil in oppervlakte (m²)". */
+  yLabel?: string;
 }
 
 function clamp(value: number, min: number, max: number): number {
@@ -22,6 +26,8 @@ export function DistanceTimeline({
   predictionFlags,
   activeIndex,
   onStepChange,
+  stepLabels,
+  yLabel,
 }: Props) {
   const railRef = useRef<HTMLDivElement>(null);
   const moveHandlerRef = useRef<((event: PointerEvent) => void) | null>(null);
@@ -121,6 +127,7 @@ export function DistanceTimeline({
 
   return (
     <div className="distance-timeline">
+      {yLabel && <span className="distance-y-label">↑ {yLabel}</span>}
       <div className="distance-chart">
         <svg viewBox="0 0 100 100" preserveAspectRatio="none">
           <polygon points={areaPoints} className="distance-area" />
@@ -176,12 +183,23 @@ export function DistanceTimeline({
               className="distance-prediction-ring"
               style={{ left: `${xPercent(index)}%` }}
               onClick={() => onStepChange(index)}
-              aria-label={`Ga naar prediction stap ${index + 1}`}
+              aria-label={`Ga naar de voorspelling op ${stepLabels?.[index] ?? index + 1} m`}
             />
           ))}
 
           <div className="distance-thumb" style={{ left: `${activeLeft}%` }} />
         </div>
+      </div>
+      {stepLabels && stepLabels.length > 1 && (
+        <div className="distance-x-axis">
+          <span>{stepLabels[0]} m</span>
+          <span>relevante afstand →</span>
+          <span>{stepLabels[stepLabels.length - 1]} m</span>
+        </div>
+      )}
+      <div className="distance-legend">
+        <span><i className="distance-legend-dot prediction" /> voorspelling (stabiel resultaat)</span>
+        <span><i className="distance-legend-dot" /> tussenstap</span>
       </div>
     </div>
   );

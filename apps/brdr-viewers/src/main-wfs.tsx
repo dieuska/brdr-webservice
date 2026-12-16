@@ -6,6 +6,8 @@ import App from "./App.tsx";
 import "./projections";
 import type { DemoGeometryItem } from "./components/demo/DemoMapViewer";
 import { BRDR_CRS_28992 } from "./components/alignment/contracts";
+// Shared look; keep this the last import so it overrides page styles.
+import "./theme.css";
 
 const BRK_GEOMETRIES: DemoGeometryItem[] = [
   {

@@ -225,12 +225,18 @@ export function DemoMapViewer({
     <div className="demo-map-viewer">
       <div className="demo-map-intro">
         <a className="viewer-home-link" href={import.meta.env.BASE_URL}>← Demo-overzicht</a>
-        <p className="demo-map-eyebrow">Demo-hostviewer</p>
-        <h2>Elke kaartviewer kan hier BRDR aanroepen</h2>
+        <p className="demo-map-eyebrow">
+          {showGrbReferenceControls ? "Vlaanderen · GRB" : "Nederland · BRK via WFS"}
+        </p>
+        <h2>
+          {showGrbReferenceControls
+            ? "Lijn een geometrie uit op het GRB"
+            : "Lijn een geometrie uit op de BRK-percelen"}
+        </h2>
         <p>
-          Dit scherm toont een generieke kaartviewer die geometrieën kan tekenen, selecteren en
-          uitwisselen. Vanuit deze host kun je de BRDR-MFE openen om een geometrie te herberekenen,
-          aan te passen of terug te zetten.
+          Teken of kies een geometrie en start BRDR. BRDR bekijkt voor elke relevante afstand hoe je
+          geometrie op de referentie aansluit en stelt de stabielste resultaten voor. Deze pagina is
+          een gewone kaartviewer: BRDR opent erin als bouwsteen, net zoals in je eigen viewer.
         </p>
         <div className="demo-map-intro-meta" role="status">
           <span>{workflowHint}</span>
@@ -308,14 +314,14 @@ export function DemoMapViewer({
               onClick={onDeleteSelectedGeometry}
               disabled={!hasSelection}
             >
-              Verwijder geselecteerde
+              Verwijder selectie
             </button>
           </div>
 
           <div className="demo-toolbar-section demo-toolbar-section-accent">
             <div className="demo-toolbar-heading">
               <strong>2. Start een alignering</strong>
-              <span>Kies de gewenste flow voor de geselecteerde geometrie.</span>
+              <span>Met grafiek zie je het verloop over alle afstanden; de snelle variant toont enkel de voorspellingen.</span>
             </div>
 
             <div className="demo-align-actions">
@@ -391,7 +397,7 @@ export function DemoMapViewer({
 
           {showGrbReferenceControls && (
             <details className="demo-layer-picker">
-              <summary>GRB OGC lagen</summary>
+              <summary>GRB-lagen (OGC)</summary>
               <div className="demo-layer-picker-list">
                 {GRB_REFERENCE_LAYER_OPTIONS.map((layerName) => (
                   <label key={layerName} className="demo-layer-checkbox">

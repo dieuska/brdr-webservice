@@ -132,14 +132,14 @@ export function BrdrAlignPanel({
   return (
     <>
       <div className="workflow-step-card workflow-step-card-recalculate">
-        <div className="workflow-step-title">Stap 1. Instellingen en herberekening</div>
+        <div className="workflow-step-title">Stap 1. Referentie en instellingen</div>
         <p className="workflow-step-help">
-          Kies de referentie en herbereken de BRDR-resultaten voor de huidige geometrie.
+          Kies op welke referentielaag BRDR je geometrie uitlijnt. De standaardinstellingen volstaan meestal.
         </p>
         <div className="primary-setting">
           {!isWfsReference ? (
             <label>
-              Kies GRB-referentielaag
+              Referentielaag (GRB)
               <select
                 value={requestParams?.grb_type ?? "GRB - ADP - administratief perceel"}
                 onChange={(event) =>
@@ -167,8 +167,8 @@ export function BrdrAlignPanel({
             onClick={() => setSettingsOpen(!settingsOpen)}
           >
             {settingsOpen
-              ? "Geavanceerde settings verbergen"
-              : "Geavanceerde settings tonen"}
+              ? "Geavanceerde instellingen verbergen"
+              : "Geavanceerde instellingen tonen"}
           </button>
           {!settingsOpen && (
             <p className="settings-inline-summary">
@@ -182,6 +182,7 @@ export function BrdrAlignPanel({
             <div className="params-grid">
               <label>
                 Volledige referentie
+                <small className="param-hint">Moet het resultaat bestaan uit volledige referentievlakken (bv. hele percelen)?</small>
                 <select
                   value={
                     requestParams?.full_reference_strategy ??
@@ -203,6 +204,7 @@ export function BrdrAlignPanel({
               </label>
               <label>
                 Open domein
+                <small className="param-hint">Wat met delen die op geen enkel referentievlak liggen, zoals de openbare weg?</small>
                 <select
                   value={requestParams?.od_strategy ?? "SNAP_ALL_SIDE"}
                   onChange={(event) =>
@@ -218,6 +220,7 @@ export function BrdrAlignPanel({
               </label>
               <label>
                 Snap-strategie
+                <small className="param-hint">Waarop lijnt een rand uit: op hoekpunten of overal langs de referentierand.</small>
                 <select
                   value={requestParams?.snap_strategy ?? "PREFER_VERTICES"}
                   onChange={(event) =>
@@ -232,7 +235,8 @@ export function BrdrAlignPanel({
                 </select>
               </label>
               <label>
-                Max relevante afstand (m)
+                Maximale relevante afstand (m)
+                <small className="param-hint">Hoe ver BRDR maximaal zoekt. Groter vindt meer, maar wijkt ook verder af.</small>
                 <input
                   type="number"
                   min={0.1}
@@ -249,6 +253,7 @@ export function BrdrAlignPanel({
               </label>
               <label>
                 Processor
+                <small className="param-hint">Standaard past bij vlakken; Netwerk bij lijnen; Topologie bij aangrenzende vlakken.</small>
                 <select
                   value={requestParams?.processor ?? "AlignerGeometryProcessor"}
                   onChange={(event) =>
@@ -266,8 +271,8 @@ export function BrdrAlignPanel({
           )}
         </div>
         <div className="alignment-status-row">
-          <span className="status-chip">{predictionCount} predictie(s)</span>
-          <span className="status-chip">metriek: {metricLabel}</span>
+          <span className="status-chip">{predictionCount} {predictionCount === 1 ? "voorspelling" : "voorspellingen"}</span>
+          <span className="status-chip">gemeten op {metricLabel}</span>
           <span className="status-chip">
             max afstand: {(requestParams?.max_relevant_distance ?? 10).toFixed(1)} m
           </span>
@@ -290,6 +295,7 @@ export function BrdrAlignPanel({
         <Timeline
           stepIndex={stepIndex}
           stepKey={stepKey}
+          steps={steps}
           diffMetric={diffMetric}
           isPredictionStep={currentStepIsPrediction}
           currentPredictionScore={currentStepPredictionScore}

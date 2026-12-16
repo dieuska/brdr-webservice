@@ -4,6 +4,8 @@ import { createRoot } from "react-dom/client";
 import "./index.css";
 import "./projections";
 import GeoLifecycleManagerApp from "./geolifecycle/GeoLifecycleManagerApp";
+// Shared look; keep this the last import so it overrides page styles.
+import "./theme.css";
 
 function GeoLifecycleManagerPage() {
   useEffect(() => {

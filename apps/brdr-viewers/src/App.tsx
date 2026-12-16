@@ -106,13 +106,13 @@ function App({
   const alignmentModes: AlignmentMode[] = [
     {
       path: alignmentMfePath,
-      label: "BRDR alignering",
-      title: `BRDR alignering (${demoCrs})`,
+      label: "Alignering met grafiek",
+      title: `Alignering met grafiek (${demoCrs})`,
     },
     {
       path: compactAlignmentMfePath,
-      label: "BRDR alignering (compact)",
-      title: `Snelle BRDR alignering (${demoCrs})`,
+      label: "Snelle alignering",
+      title: `Snelle alignering (${demoCrs})`,
     },
   ];
 

@@ -21,3 +21,9 @@ export function evaluationLabel(raw: string | null | undefined, fallback = "Onbe
   const key = raw.replace(/^Evaluation\./, "").trim().toUpperCase();
   return EVALUATION_LABELS[key] ?? key.replace(/_/g, " ").toLowerCase();
 }
+
+// brdr's prediction score runs from 0 to 100. Show it the same way everywhere.
+export function formatScore(score: number | null | undefined): string {
+  if (score === null || score === undefined || !Number.isFinite(score)) return "—";
+  return `${score >= 10 || score === 0 ? score.toFixed(0) : score.toFixed(1)}%`;
+}

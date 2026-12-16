@@ -1,5 +1,5 @@
 import requestBody from "../data/request_body.json";
-import { API_BASE_URL } from "./apiBaseUrl";
+import { API_BASE_URL, apiFetch } from "./apiBaseUrl";
 import type {
   AdpfCollectionSummary,
   BrdrRequestBody,
@@ -99,7 +99,7 @@ async function postViewerRequest(
   const query = params.toString() ? `?${params.toString()}` : "";
   const url = `${API_BASE_URL}/aligner${query}`;
 
-  return fetch(url, {
+  return apiFetch(url, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -157,7 +157,7 @@ export async function fetchBrdrResponse(
     } catch {
       // Keep default message when response body is not JSON.
     }
-    throw new Error(`Failed to fetch BRDR response: ${detail}`);
+    throw new Error(`BRDR gaf een fout: ${detail}`);
   }
 
   const responseData = (await response.json()) as BrdrResponse;
@@ -174,7 +174,7 @@ export async function fetchBrdrBulkResponse(
     params.set("include_metadata", "true");
   }
   const query = params.toString() ? `?${params.toString()}` : "";
-  const response = await fetch(`${API_BASE_URL}/aligner/bulk${query}`, {
+  const response = await apiFetch(`${API_BASE_URL}/aligner/bulk${query}`, {
     method: "POST",
     headers: {
       "Content-Type": "application/json",
@@ -191,14 +191,14 @@ export async function fetchBrdrBulkResponse(
     } catch {
       // Keep default message when response body is not JSON.
     }
-    throw new Error(`Failed to fetch BRDR bulk response: ${detail}`);
+    throw new Error(`BRDR gaf een fout bij de batch: ${detail}`);
   }
 
   return (await response.json()) as BrdrBulkResponse;
 }
 
 export async function fetchAdpfCollections(): Promise<AdpfCollectionSummary[]> {
-  const response = await fetch(`${API_BASE_URL}/adpf/collections`, {
+  const response = await apiFetch(`${API_BASE_URL}/adpf/collections`, {
     headers: { Accept: "application/json" },
   });
   if (!response.ok) {

@@ -14,19 +14,25 @@ import {
   type AlignmentApplyMessage,
 } from "./components/alignment/messageSecurity";
 import type { Geometry } from "./types/brdr";
+import type { MfeExample } from "./mfeExamples";
 
 interface AlignmentMfeAppProps {
   initialRequestParams?: Partial<BrdrAlignmentParams>;
   headerTitle?: string;
   headerSubtitle?: string;
   variant?: "full" | "compact";
+  example?: MfeExample;
 }
+
+// Opened directly instead of inside a host viewer's iframe.
+const isStandalone = window.parent === window;
 
 function AlignmentMfeApp({
   initialRequestParams,
   headerTitle,
   headerSubtitle,
   variant = "full",
+  example,
 }: AlignmentMfeAppProps) {
   const [crs, setCrs] = useState<BrdrSupportedCrs | null>(null);
   const [geometry, setGeometry] = useState<Geometry | null>(null);
@@ -88,7 +94,39 @@ function AlignmentMfeApp({
   }
 
   if (!crs || !geometry) {
-    return <div className="alignment-mfe-waiting">Wachten op geometrie...</div>;
+    if (!isStandalone) {
+      return <div className="alignment-mfe-waiting">Wachten op geometrie…</div>;
+    }
+    return (
+      <div className="alignment-mfe-waiting">
+        <div className="alignment-mfe-intro">
+          <p className="alignment-mfe-intro-eyebrow">Bouwsteen</p>
+          <h1>{headerTitle ?? (variant === "compact" ? "Compacte alignering" : "Alignering met grafiek")}</h1>
+          <p>
+            Deze micro-frontend draait normaal in een iframe van een kaartviewer. Die stuurt een geometrie
+            door, BRDR lijnt ze uit, en met "Resultaat overnemen" gaat het resultaat terug naar de viewer.
+          </p>
+          <div className="alignment-mfe-intro-actions">
+            {example && (
+              <button
+                type="button"
+                className="demo-align-button"
+                onClick={() => {
+                  setCrs(example.crs);
+                  setGeometry(structuredClone(example.geometry));
+                }}
+              >
+                Laad een voorbeeld
+              </button>
+            )}
+            <a href="./index.html">Naar het demo-overzicht</a>
+          </div>
+          <p className="alignment-mfe-intro-note">
+            Integratie via <code>postMessage</code>: zie <code>components/alignment/API.md</code> in de broncode.
+          </p>
+        </div>
+      </div>
+    );
   }
 
   const ViewerComponent =
@@ -96,7 +134,7 @@ function AlignmentMfeApp({
 
   return (
     <div className="alignment-mfe-root">
-      <div className="alignment-powered-by">Powered by BRDR</div>
+      {!headerTitle && <div className="alignment-powered-by">met BRDR</div>}
       {(headerTitle || headerSubtitle) && (
         <div className="alignment-mfe-header">
           {headerTitle && <strong>{headerTitle}</strong>}
@@ -124,7 +162,8 @@ export function mountAlignmentMfe(
   initialRequestParams?: Partial<BrdrAlignmentParams>,
   headerTitle?: string,
   headerSubtitle?: string,
-  variant: "full" | "compact" = "full"
+  variant: "full" | "compact" = "full",
+  example?: MfeExample
 ) {
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
@@ -133,6 +172,7 @@ export function mountAlignmentMfe(
         headerTitle={headerTitle}
         headerSubtitle={headerSubtitle}
         variant={variant}
+        example={example}
       />
     </StrictMode>
   );

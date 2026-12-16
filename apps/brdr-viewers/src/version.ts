@@ -1,4 +1,4 @@
-import { API_BASE_URL } from "./api/apiBaseUrl";
+import { API_BASE_URL, apiFetch } from "./api/apiBaseUrl";
 
 export interface FrontendVersionInfo {
   app: "brdr-viewers";
@@ -25,7 +25,7 @@ export const FRONTEND_VERSION: FrontendVersionInfo = {
 
 export async function fetchBackendVersion(): Promise<BackendVersionInfo | null> {
   try {
-    const response = await fetch(`${API_BASE_URL}/version`, {
+    const response = await apiFetch(`${API_BASE_URL}/version`, {
       headers: { Accept: "application/json" },
     });
     if (!response.ok) return null;

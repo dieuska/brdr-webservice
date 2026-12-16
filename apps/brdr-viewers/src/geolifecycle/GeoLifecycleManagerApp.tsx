@@ -8,7 +8,7 @@ import { GeoLifecycleMap } from "./GeoLifecycleMap";
 import { createDefaultView } from "../components/map/view";
 import type { AdpfCollectionSummary, BrdrRequestBody, BrdrResponse, Geometry } from "../types/brdr";
 import "./GeoLifecycleManager.css";
-import { evaluationLabel } from "../utils/evaluationLabel";
+import { evaluationLabel, formatScore } from "../utils/evaluationLabel";
 
 const ADPF_REFERENCE_URL =
   "https://geo.api.vlaanderen.be/Adpf/ogc/features/v1";
@@ -51,12 +51,12 @@ const SECONDARY_LIFECYCLE_GEOMETRY: Geometry = {
 const DRAFT_PRESETS = [
   {
     id: "preset-1",
-    label: "Startpolygon A",
+    label: "Voorbeeld A",
     geometry: DEFAULT_LIFECYCLE_GEOMETRY,
   },
   {
     id: "preset-2",
-    label: "Startpolygon B",
+    label: "Voorbeeld B",
     geometry: SECONDARY_LIFECYCLE_GEOMETRY,
   },
 ] as const;
@@ -808,7 +808,7 @@ function formatDiff(value: number, metric: BrdrResponse["diff_metric"]) {
   if (safeMetric === "length") {
     return `${value.toFixed(2)} m`;
   }
-  return `${value.toFixed(2)} m2`;
+  return `${value.toFixed(2)} m²`;
 }
 
 export interface GeoLifecycleManagerOptions {
@@ -1097,7 +1097,7 @@ export default function GeoLifecycleManagerApp({
           setActiveStageIndex(targetIndex === 0 ? 0 : 1);
           setSliderStageIndex(targetIndex);
           setStatusText(
-            `Review nodig voor ${formatCollectionLabel(collection)}. Kies een voorstel om deze doelversie rechtstreeks vanaf de baseline te bevestigen.`
+            `Keuze nodig voor ${formatCollectionLabel(collection)}. Kies een voorstel om deze doelversie rechtstreeks vanaf de baseline te bevestigen.`
           );
         });
         return;
@@ -1248,7 +1248,7 @@ export default function GeoLifecycleManagerApp({
         (collection) => collection.id === approved.collection.id
       );
       setSliderStageIndex(approvedIndex >= 0 ? approvedIndex : 0);
-      setStatusText(`Review bevestigd voor ${formatCollectionLabel(approved.collection)}.`);
+      setStatusText(`Keuze bevestigd voor ${formatCollectionLabel(approved.collection)}.`);
     });
   }
 
@@ -1478,7 +1478,7 @@ export default function GeoLifecycleManagerApp({
           [1, "Geometrie kiezen", draftGeometry ? "Klaar" : `Teken een ${geometryNoun}`],
           [2, "Baseline vastleggen", baselineStage ? "Vastgelegd" : "Nog te doen"],
           [3, "Versies opvolgen", acceptedStages.length > 0 ? "Actief" : "Wacht op baseline"],
-          [4, "Review", pendingStage || baselineProposal ? "Actie vereist" : "Automatisch indien mogelijk"],
+          [4, "Keuze", pendingStage || baselineProposal ? "Jouw keuze is nodig" : "Automatisch indien mogelijk"],
         ].map(([step, label, status]) => (
           <div key={step} className={`lifecycle-flow-step${activeFlowStep === step ? " is-active" : ""}${Number(step) < activeFlowStep ? " is-complete" : ""}`}>
             <span className="lifecycle-flow-number">{Number(step) < activeFlowStep ? "✓" : step}</span>
@@ -1498,7 +1498,7 @@ export default function GeoLifecycleManagerApp({
             [1, "Geometrie", draftGeometry ? "klaar" : "nodig"],
             [2, "Baseline", baselineStage ? "vastgelegd" : "nodig"],
             [3, "Lifecycle", acceptedStages.length > 0 ? "actief" : "wacht"],
-            [4, "Review", pendingStage || baselineProposal ? "actie" : "automatisch"],
+            [4, "Keuze", pendingStage || baselineProposal ? "nodig" : "automatisch"],
           ].map(([step, label, status]) => (
             <span
               key={step}
@@ -1514,26 +1514,26 @@ export default function GeoLifecycleManagerApp({
           <span title="Huidige doelversie">Doel <b>{currentLifecycleCollection ? formatCollectionLabel(currentLifecycleCollection) : "-"}</b></span>
           <span title="Laatste BRDR-verschil">Verschil <b>{activeDiffLabel}</b></span>
           <span className={pendingStage || baselineProposal ? "is-alert" : ""} title="Lifecycle-status">
-            Status <b>{pendingStage || baselineProposal ? "review" : isPlaying ? "actief" : "klaar"}</b>
+            Status <b>{pendingStage || baselineProposal ? "wacht op keuze" : isPlaying ? "actief" : "klaar"}</b>
           </span>
         </div>
       </section>
 
       {(baselineProposal || pendingStage) && (
-        <div className="lifecycle-review-banner" role="alert">
+        <div className="lifecycle-review-banner" role="status">
           <div>
-            <strong>Actie vereist: kies een kandidaat</strong>
+            <strong>Jouw keuze is nodig</strong>
             <span>
               {pendingStage
-                ? "De automatische lifecycle staat gepauzeerd tot je deze review bevestigt."
-                : "Kies de geometrie die als baseline moet worden vastgelegd."}
+                ? "BRDR vond meerdere mogelijke resultaten. De automatische lifecycle wacht tot je er een kiest."
+                : "BRDR stelt een of meer kandidaten voor. Kies welke geometrie je als baseline vastlegt."}
             </span>
           </div>
           <button
             type="button"
             onClick={() => document.getElementById("lifecycle-review-card")?.scrollIntoView({ behavior: "smooth" })}
           >
-            Naar review
+            Naar de keuze
           </button>
         </div>
       )}
@@ -1541,9 +1541,9 @@ export default function GeoLifecycleManagerApp({
       <div className="lifecycle-layout">
         <section className="lifecycle-source-panel lifecycle-card">
           <div className="lifecycle-module-heading">
-            <span className="lifecycle-module-kicker">Referentie</span>
+            <span className="lifecycle-module-kicker">Zonder BRDR</span>
             <h2>Originele geometrie</h2>
-            <p>De startgeometrie en de CAPAKEY-impact vóór de lifecycle-beheersing.</p>
+            <p>Zo ligt de geometrie als niemand ze bijhoudt, met de percelen (CAPAKEY) die ze raakt.</p>
           </div>
           <details className="lifecycle-source-controls">
             <summary>Nieuwe geometrie intekenen of kiezen</summary>
@@ -1607,9 +1607,9 @@ export default function GeoLifecycleManagerApp({
         <section className="lifecycle-management-panel">
           <div className="lifecycle-management-map lifecycle-card">
             <div className="lifecycle-module-heading">
-              <span className="lifecycle-module-kicker">Managementmodule</span>
+              <span className="lifecycle-module-kicker">Met BRDR</span>
               <h2>Beheerde geometrie</h2>
-              <p>De geometrie die BRDR beheert, met de bijhorende CAPAKEY-impact.</p>
+              <p>BRDR houdt de geometrie bij doorheen de AdpF-versies en toont welke percelen ze raakt.</p>
             </div>
             <GeoLifecycleMap
               variant="managed"
@@ -1670,7 +1670,7 @@ export default function GeoLifecycleManagerApp({
                           className="lifecycle-map-action"
                           onClick={() => document.getElementById("lifecycle-review-card")?.scrollIntoView({ behavior: "smooth" })}
                         >
-                          Naar review
+                          Naar de keuze
                         </button>
                         <button
                           type="button"
@@ -1700,26 +1700,28 @@ export default function GeoLifecycleManagerApp({
               <details className="lifecycle-secondary-details">
                 <summary>Technische metadata en lifecycle-informatie</summary>
                 <p className="lifecycle-help">
-                  BRDR-metadata wordt opnieuw meegegeven zodat observaties en referentiecontext behouden blijven.
+                  Bij elke stap geeft de demo de metadata van BRDR opnieuw mee, zodat de observaties en de referentiecontext bewaard blijven.
                 </p>
                 <div className="lifecycle-chip-row">
-                  <span className="lifecycle-chip">actuation: {metadataSummary.actuation}</span>
+                  <span className="lifecycle-chip">actie: {metadataSummary.actuation}</span>
                   <span className="lifecycle-chip">
-                    referentiegeometries: {activeStage?.observation.referenceFeatureCount ?? 0}
+                    referentievlakken: {activeStage?.observation.referenceFeatureCount ?? 0}
                   </span>
                   <span className="lifecycle-chip">
-                    relevant distance:{" "}
+                    open domein:{" "}
                     {activeStage?.observation.referenceOdArea !== null &&
                     activeStage?.observation.referenceOdArea !== undefined
-                      ? activeStage.observation.referenceOdArea.toFixed(2)
+                      ? `${activeStage.observation.referenceOdArea.toFixed(2)} m²`
                       : "-"}
                   </span>
                 </div>
                 <details className="lifecycle-metadata-details">
-                  <summary>Toon technische BRDR-metadata</summary>
-                  <pre className="lifecycle-json">
-                    {JSON.stringify(activeStage?.metadata ?? null, null, 2)}
-                  </pre>
+                  <summary>Toon de metadata van BRDR</summary>
+                  {activeStage?.metadata ? (
+                    <pre className="lifecycle-json">{JSON.stringify(activeStage.metadata, null, 2)}</pre>
+                  ) : (
+                    <p className="lifecycle-help">Nog geen metadata: leg eerst een baseline vast.</p>
+                  )}
                 </details>
               </details>
             </section>
@@ -1907,7 +1909,7 @@ export default function GeoLifecycleManagerApp({
           {(baselineProposal || pendingStage) && (
             <section id="lifecycle-review-card" className="lifecycle-card lifecycle-card-review">
               <div className="lifecycle-card-header">
-                <h2>Review nodig — actie vereist</h2>
+                <h2>Kies een voorstel</h2>
                 <span className="lifecycle-stage-label">
                   {(baselineProposal ?? pendingStage)?.collection.id}
                 </span>
@@ -1917,11 +1919,11 @@ export default function GeoLifecycleManagerApp({
               </p>
               <div
                 className="lifecycle-review-alert"
-                role="alert"
+                role="status"
                 title="BRDR vraagt een expliciete keuze omdat meerdere kandidaten mogelijk zijn."
               >
-                <strong>{pendingStage ? "De automatische lifecycle is gepauzeerd." : "Een keuze is vereist om verder te gaan."}</strong>
-                <span>Kies de geometrie die je wilt vastleggen en bevestig daarna de kandidaat.</span>
+                <strong>{pendingStage ? "De automatische lifecycle wacht op jouw keuze." : "Kies een voorstel om verder te gaan."}</strong>
+                <span>Het gekozen voorstel staat in rood op de kaart. Bevestig het daarna met de knop hieronder.</span>
               </div>
               <div className="lifecycle-candidate-list">
                 {visibleCandidateItems.map((item) => {
@@ -1942,7 +1944,7 @@ export default function GeoLifecycleManagerApp({
                     >
                       <strong>{item.stepKey} m</strong>
                       <span title={item.evaluation ?? undefined}>{evaluationLabel(item.evaluation)}</span>
-                      <span>Waarschijnlijkheid: {item.predictionScore.toFixed(2)}</span>
+                      <span>Betrouwbaarheid: {formatScore(item.predictionScore)}</span>
                       <span>
                         Afwijking:{" "}
                         {formatDiff(
@@ -1980,19 +1982,19 @@ export default function GeoLifecycleManagerApp({
                 {formatCollectionLabel(activeStage.collection)} is momenteel de beheerde versie.
               </p>
               <details className="lifecycle-secondary-details">
-                <summary>Technische stage-details</summary>
+                <summary>Technische details van deze stap</summary>
               <dl className="lifecycle-facts">
                 <div>
                   <dt>Collectie</dt>
                   <dd>{formatCollectionLabel(activeStage.collection)}</dd>
                 </div>
                 <div>
-                  <dt>Evaluate status</dt>
+                  <dt>Evaluatie</dt>
                   <dd title={activeStage.evaluation ?? undefined}>{evaluationLabel(activeStage.evaluation)}</dd>
                 </div>
                 <div>
-                  <dt>Prediction score</dt>
-                  <dd>{activeStage.predictionScore.toFixed(2)}</dd>
+                  <dt>Betrouwbaarheid</dt>
+                  <dd>{formatScore(activeStage.predictionScore)}</dd>
                 </div>
                 <div>
                   <dt>Beslissing</dt>
@@ -2024,26 +2026,28 @@ export default function GeoLifecycleManagerApp({
             <details className="lifecycle-secondary-details">
             <summary>Technische metadata en lifecycle-informatie</summary>
             <p className="lifecycle-help">
-              BRDR-metadata wordt opnieuw meegegeven zodat observaties en referentiecontext behouden blijven.
+              Bij elke stap geeft de demo de metadata van BRDR opnieuw mee, zodat de observaties en de referentiecontext bewaard blijven.
             </p>
             <div className="lifecycle-chip-row">
-              <span className="lifecycle-chip">actuation: {metadataSummary.actuation}</span>
+              <span className="lifecycle-chip">actie: {metadataSummary.actuation}</span>
               <span className="lifecycle-chip">
-                referentiegeometries: {activeStage?.observation.referenceFeatureCount ?? 0}
+                referentievlakken: {activeStage?.observation.referenceFeatureCount ?? 0}
               </span>
               <span className="lifecycle-chip">
-                relevant distance:{" "}
+                open domein:{" "}
                 {activeStage?.observation.referenceOdArea !== null &&
                 activeStage?.observation.referenceOdArea !== undefined
-                  ? activeStage.observation.referenceOdArea.toFixed(2)
+                  ? `${activeStage.observation.referenceOdArea.toFixed(2)} m²`
                   : "-"}
               </span>
             </div>
             <details className="lifecycle-metadata-details">
-              <summary>Toon technische BRDR-metadata</summary>
-              <pre className="lifecycle-json">
-                {JSON.stringify(activeStage?.metadata ?? null, null, 2)}
-              </pre>
+              <summary>Toon de metadata van BRDR</summary>
+              {activeStage?.metadata ? (
+                <pre className="lifecycle-json">{JSON.stringify(activeStage.metadata, null, 2)}</pre>
+              ) : (
+                <p className="lifecycle-help">Nog geen metadata: leg eerst een baseline vast.</p>
+              )}
             </details>
             </details>
           </section>

@@ -244,7 +244,7 @@ class ApiTests(unittest.TestCase):
     def test_home_endpoint_smoke(self):
         response = self.client.get("/")
         self.assertEqual(response.status_code, 200)
-        self.assertIn("brdr-aligner frontend", response.text)
+        self.assertIn("<title>BRDR demo", response.text)
 
     def test_brdr_home_endpoint_smoke(self):
         response = self.client.get("/viewer", follow_redirects=False)

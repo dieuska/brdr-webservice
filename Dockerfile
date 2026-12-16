@@ -37,7 +37,7 @@ COPY --from=viewer-build /app/viewer/dist ./frontend_dist
 
 # Access control (see brdr_webservice_auth.py). Set these as app settings / secrets
 # in Azure, never in the image:
-#   BRDR_AUTH_USERS="user:password[,user2:password2]"   login for the demo
+#   BRDR_AUTH_USERS="user:password[,user2:password2]"   users for the /login page
 #   BRDR_API_KEYS="key1[,key2]"                         X-API-Key for other apps
 EXPOSE 80
 ENTRYPOINT ["python", "brdr_webservice.py"]
